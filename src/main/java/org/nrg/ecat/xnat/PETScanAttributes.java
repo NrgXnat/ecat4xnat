@@ -1,0 +1,104 @@
+/**
+ * $Id: PETScanAttributes.java,v 1.4 2007/08/08 20:10:28 karchie Exp $
+ * Copyright (c) 2006,2007 Washington University
+ */
+package org.nrg.ecat.xnat;
+
+import java.util.Map;
+
+import org.nrg.attr.ReadableAttrDefSet;
+import org.nrg.ecat.AttrDefSet;
+import org.nrg.ecat.ECATVar;
+import static org.nrg.ecat.ECATVar.*;
+
+/**
+ * petScanData attributes
+ * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ *
+ */
+final class PETScanAttributes {
+  private PETScanAttributes() {}        // no instantiation
+  
+  static public ReadableAttrDefSet<ECATVar,Object> get() { return s; }
+  
+  static final private AttrDefSet s = new AttrDefSet();
+  
+  static {
+    s.add("ID");        // incrementing integer, filled in by session builder
+    s.add(new XnatAttrDef.Abstract("type", ACQUISITION_TYPE) {
+      final String[] types = {
+          "Undefined", "Blank", "Transmission", "Static emission",
+          "Dynamic emission", "Gated emission", "Transmission rectilinear",
+          "Emission rectilinear"
+      };
+      @Override
+      public String convertText(final Map<ECATVar,Object> vals) {
+        final ECATVar v = getAttrs().get(0);
+        return types[vals.containsKey(v) ? (Short)vals.get(v) : 0];
+      }
+    });
+    
+    s.add("parameters/orientation", PATIENT_ORIENTATION);
+    s.add(new XnatAttrDef.Time("parameters/scanTime", SCAN_START_TIME));
+    s.add("parameters/originalFileName", ORIGINAL_FILE_NAME);
+    s.add("parameters/systemType", SYSTEM_TYPE);
+    s.add("parameters/fileType", FILE_TYPE);
+    s.add("parameters/transaxialFOV", TRANSAXIAL_FOV);
+    s.add("parameters/acqType", ACQUISITION_TYPE);
+    s.add("parameters/facility", FACILITY_NAME);
+    s.add("parameters/numPlanes", NUM_PLANES);
+    s.add("frames", NUM_FRAMES);	// complicated, requires explicit processing
+    s.add("parameters/numGates", NUM_GATES);
+    s.add("parameters/planeSeparation", PLANE_SEPARATION);
+    s.add("parameters/binSize", BIN_SIZE);
+    s.add("parameters/dataType", DATA_TYPE);
+    s.add(new XnatAttrDef.AttributesOnly("parameters/dimensions",
+        new String[]{"x","y","z","num"},
+        new ECATVar[]{X_DIMENSION,Y_DIMENSION,Z_DIMENSION,NUM_DIMENSIONS}));
+    s.add(new XnatAttrDef.AttributesOnly("parameters/offset",
+        new String[]{"x","y","z"},
+        new ECATVar[]{X_OFFSET,Y_OFFSET,Z_OFFSET}));
+    s.add("parameters/reconZoom", RECON_ZOOM);
+    s.add(new XnatAttrDef.AttributesOnly("parameters/pixelSize",
+        new String[]{"x","y","z"},
+        new ECATVar[]{X_PIXEL_SIZE,Y_PIXEL_SIZE,Z_PIXEL_SIZE}));
+    s.add("parameters/filterCode", FILTER_CODE);
+    s.add(new XnatAttrDef.AttributesOnly("parameters/resolution",
+        new String[]{"x","y","z"},
+        new ECATVar[]{X_RESOLUTION,Y_RESOLUTION,Z_RESOLUTION}));
+    s.add("parameters/numRElements", NUM_R_ELEMENTS);
+    s.add("parameters/numAngles", NUM_ANGLES);
+    s.add("parameters/ZRotationAngle", Z_ROTATION_ANGLE);
+    s.add("parameters/processingCode", PROCESSING_CODE);
+    s.add("parameters/gateDuration", GATE_DURATION);
+    s.add("parameters/rWaveOffset", R_WAVE_OFFSET);
+    s.add("parameters/numAcceptedBeats", NUM_ACCEPTED_BEATS);
+    s.add(new XnatAttrDef.AttributesOnly("parameters/filter",
+        new String[]{"cutoff"},
+        new ECATVar[]{FILTER_CUTOFF_FREQUENCY}));
+    s.add("parameters/annotation", ANNOTATION);
+    s.add("parameters/MT_1_1", MT_1_1);
+    s.add("parameters/MT_1_2", MT_1_2);
+    s.add("parameters/MT_1_3", MT_1_3);
+    s.add("parameters/MT_1_4", MT_1_4);
+    s.add("parameters/MT_2_1", MT_2_1);
+    s.add("parameters/MT_2_2", MT_2_2);
+    s.add("parameters/MT_2_3", MT_2_3);
+    s.add("parameters/MT_2_4", MT_2_4);
+    s.add("parameters/MT_3_1", MT_3_1);
+    s.add("parameters/MT_3_2", MT_3_2);
+    s.add("parameters/MT_3_3", MT_3_3);
+    s.add("parameters/MT_3_4", MT_3_4);
+    s.add(new XnatAttrDef.AttributesOnly("parameters/RFilter",
+        new String[]{"cutoff","resolution","code","order"},
+        new ECATVar[]{RFILTER_CUTOFF,RFILTER_RESOLUTION,RFILTER_CODE,RFILTER_ORDER}));
+    s.add(new XnatAttrDef.AttributesOnly("parameters/ZFilter",
+        new String[]{"cutoff","resolution","code","order"},
+        new ECATVar[]{ZFILTER_CUTOFF,ZFILTER_RESOLUTION,ZFILTER_CODE,ZFILTER_ORDER}));
+    s.add("parameters/scatterType",SCATTER_TYPE);
+    s.add("parameters/reconType",RECON_TYPE);
+    s.add("parameters/reconViews",RECON_VIEWS);
+    s.add(new XnatAttrDef.ArrayElement("parameters/bedPosition", BED_POSITION, 0));
+    s.add("parameters/ecatCalibrationFactor", ECAT_CALIBRATION_FACTOR);
+  }
+}

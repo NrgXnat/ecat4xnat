@@ -1,0 +1,104 @@
+/**
+ * $Id: XnatAttrDef.java,v 1.2.6.1 2007/11/06 18:31:39 karchie Exp $
+ * Copyright (c) 2006,2007 Washington University
+ */
+package org.nrg.ecat.xnat;
+
+import java.lang.reflect.Array;
+import java.text.SimpleDateFormat;
+import java.util.Map;
+
+import org.nrg.attr.ExtAttrDef;
+import org.nrg.attr.ConversionFailureException;
+import org.nrg.ecat.ECATVar;
+
+
+/**
+ * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ *
+ */
+public abstract interface XnatAttrDef extends ExtAttrDef<ECATVar,Object> {
+  public static abstract class Abstract extends ExtAttrDef.Abstract<ECATVar,Object> implements XnatAttrDef {
+    public Abstract(final String name, final ECATVar...attrs) {
+      super(name,attrs);
+    }
+  }
+  
+  public static class Constant extends ExtAttrDef.Constant<ECATVar,Object> implements XnatAttrDef {
+    public Constant(final String name, final String value) {
+      super(name, value);
+    }
+  }
+  
+  public static class Empty extends ExtAttrDef.Empty<ECATVar,Object> implements XnatAttrDef {
+    public Empty(final String name) { super(name); }
+  }
+  
+  public static class Text extends ExtAttrDef.Text<ECATVar,Object> implements XnatAttrDef {
+    public Text(final String name, final ECATVar var, final String format) {
+      super(name, var, format);
+    }
+    
+    public Text(final String name, final ECATVar var) { super(name, var); }
+  }
+   
+  public static class ArrayElement extends Abstract {
+    final int i;
+    public ArrayElement(final String name, final ECATVar var, final int i) {
+      super(name, var);
+      this.i = i;
+    }
+    
+    @Override
+    public String convertText(final Map<ECATVar,Object> vals) throws ConversionFailureException {
+      assert getAttrs().size() == 1 : "Array element attribute must derive from exactly one variable";
+      final ECATVar v = getAttrs().get(0);
+      if (!vals.containsKey(v))
+        throw new ConversionFailureException(getName(), null, "null");
+
+      return Array.get(vals.get(v), i).toString();
+    }
+  }
+  
+  public static class Date extends Abstract {
+    private static final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
+    
+    @Override
+    public String convertText(final Map<ECATVar,Object> vals) throws ConversionFailureException {
+      assert getAttrs().size() == 1 : "Date attributes must derive from exactly one variable";
+      final ECATVar v = getAttrs().get(0);
+      if (!vals.containsKey(v))
+        throw new ConversionFailureException(getName(), null, "null");
+
+      return format.format(vals.get(v));
+    }
+    
+    public Date(final String name, final ECATVar var) { super(name, var); }
+  }
+  
+  public static class Time extends Abstract {
+    private static final SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss");
+    
+    @Override
+    public String convertText(final Map<ECATVar,Object> vals) throws ConversionFailureException {
+      assert getAttrs().size() == 1 : "Time attributes must derive from exactly one variable";
+      final ECATVar v = getAttrs().get(0);
+      if (!vals.containsKey(v))
+        throw new ConversionFailureException(getName(), null, "null");
+      
+      return format.format(vals.get(v));
+    }
+    
+    public Time(final String name, final ECATVar var) { super(name, var); }
+  }
+  
+  public static class AttributesOnly extends ExtAttrDef.AttributesOnly<ECATVar,Object> implements XnatAttrDef {
+    public AttributesOnly(final String name, final Map<String,ECATVar> attrdefs) {
+      super(name, attrdefs);
+    }
+    
+    public AttributesOnly(final String name, final String[] attrs, final ECATVar[] nattrs) {
+      super(name, attrs, nattrs);
+    }
+  }
+}
