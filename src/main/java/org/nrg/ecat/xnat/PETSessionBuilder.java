@@ -23,6 +23,7 @@ import org.apache.log4j.BasicConfigurator;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
+import org.nrg.attr.ExtAttrException;
 import org.nrg.attr.Utils;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ExtAttrValue;
@@ -78,7 +79,7 @@ public final class PETSessionBuilder extends SessionBuilder {
     final Collection<Map<ECATVar,Object>>[] vals = es.getScans();
 
     final Map<ECATVar.AcquisitionType,Date> doseStartTimes = new HashMap<ECATVar.AcquisitionType,Date>();
-    
+
     final File sessionLog = new File(es.getRoot(), "ecattoxnat.log");
     boolean loggedErrors = false;
 
@@ -87,13 +88,13 @@ public final class PETSessionBuilder extends SessionBuilder {
     Date studyDate = null;
     for (int i = 0; i < vals.length; i++) {
       for (final Map<ECATVar,Object> m : vals[i]) {
-	final Date date = (Date)m.get(ECATVar.SCAN_START_TIME);
-	if (studyDate == null || date.before(studyDate))
-	  studyDate = date;
-	final ECATVar.AcquisitionType type = ECATVar.AcquisitionType.getInstance((Short)m.get(ECATVar.ACQUISITION_TYPE));
-	if (doseStartTimes.containsKey(type))
-	  logger.warn("Multiple dose start times for acquisition type " + type);
-	doseStartTimes.put(type, (Date)m.get(ECATVar.DOSE_START_TIME));
+        final Date date = (Date)m.get(ECATVar.SCAN_START_TIME);
+        if (studyDate == null || date.before(studyDate))
+          studyDate = date;
+        final ECATVar.AcquisitionType type = ECATVar.AcquisitionType.getInstance((Short)m.get(ECATVar.ACQUISITION_TYPE));
+        if (doseStartTimes.containsKey(type))
+          logger.warn("Multiple dose start times for acquisition type " + type);
+        doseStartTimes.put(type, (Date)m.get(ECATVar.DOSE_START_TIME));
       }
     }
 
@@ -105,14 +106,16 @@ public final class PETSessionBuilder extends SessionBuilder {
     StringBuilder sessionNote = new StringBuilder();
     for (boolean resolved = false; !resolved; ) {
       try {
-	sessionValues = sessionAttrs.getValues();
-	resolved = true;
+        sessionValues = sessionAttrs.getValues();
+        resolved = true;
       } catch (NoUniqueValueException e) {
-	if ("ID".equals(e.getAttribute()))     // Session ID must be unique
-	  throw new MultipleSessionException(e.getValues());
-	report(e, sessionAttrs, badSessionAttrs, sessionNote);
+        if ("ID".equals(e.getAttribute()))     // Session ID must be unique
+          throw new MultipleSessionException(e.getValues());
+        report(e, sessionAttrs, badSessionAttrs, sessionNote);
       } catch (ConversionFailureException e) {
-	report(e, sessionAttrs, badSessionAttrs, sessionNote);
+        report(e, sessionAttrs, badSessionAttrs, sessionNote);
+      } catch (ExtAttrException e) {
+        throw new RuntimeException(e);  // this shouldn't happen
       }
     }
     assert sessionValues != null;
@@ -130,17 +133,17 @@ public final class PETSessionBuilder extends SessionBuilder {
     for (final ExtAttrValue val : setValues(session, sessionValues, "prearchivePath", "date", "time", "tracer")) {
       final String name = val.getName();
       if ("prearchivePath".equals(name)) {
-	session.setPrearchivepath(es.getRoot().getCanonicalPath());
+        session.setPrearchivepath(es.getRoot().getCanonicalPath());
       } else if ("date".equals(name)) {
-	session.setDate(studyDate);
+        session.setDate(studyDate);
       } else if ("time".equals(name)) {
-	final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-	session.setTime(timef.format(studyDate));
+        final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+        session.setTime(timef.format(studyDate));
       } else if ("tracer".equals(name)) {
-	if (doseStartTimes.containsKey(ECATVar.AcquisitionType.DYNAMIC_EMISSION))
-	  session.setTracer_starttime(doseStartTimes.get(ECATVar.AcquisitionType.DYNAMIC_EMISSION));
-	if (doseStartTimes.containsKey(ECATVar.AcquisitionType.TRANSMISSION))
-	  session.setTracer_transmissions_starttime(doseStartTimes.get(ECATVar.AcquisitionType.TRANSMISSION));
+        if (doseStartTimes.containsKey(ECATVar.AcquisitionType.DYNAMIC_EMISSION))
+          session.setTracer_starttime(doseStartTimes.get(ECATVar.AcquisitionType.DYNAMIC_EMISSION));
+        if (doseStartTimes.containsKey(ECATVar.AcquisitionType.TRANSMISSION))
+          session.setTracer_transmissions_starttime(doseStartTimes.get(ECATVar.AcquisitionType.TRANSMISSION));
       }
     }
 
@@ -157,14 +160,16 @@ public final class PETSessionBuilder extends SessionBuilder {
 
       List<ExtAttrValue> scanValues = null;
       for (boolean resolved = false; !resolved; ) {
-	try {
-	  scanValues = scanAttrs.getValues();
-	  resolved = true;
-	} catch (NoUniqueValueException e) {
-	  report(e, scanAttrs, badScanAttrs, scanNote);
-	} catch (ConversionFailureException e) {
-	  report(e, scanAttrs, badScanAttrs, scanNote);
-	}
+        try {
+          scanValues = scanAttrs.getValues();
+          resolved = true;
+        } catch (NoUniqueValueException e) {
+          report(e, scanAttrs, badScanAttrs, scanNote);
+        } catch (ConversionFailureException e) {
+          report(e, scanAttrs, badScanAttrs, scanNote);
+        } catch (ExtAttrException e) {
+          throw new RuntimeException(e);
+        }
       }
       assert scanValues != null;
 
@@ -172,56 +177,58 @@ public final class PETSessionBuilder extends SessionBuilder {
 
       // As with the session, some attributes need a little extra handling.
       for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames")) {
-	final String name = val.getName();
-	if ("ID".equals(name)) {
-	  scan.setId(String.valueOf(filei+1));
-	} else if ("frames".equals(name)) {
-	  // frames is hierarchical and requires all sorts of special processing.
-	  final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
-	  int framei = 0;
-	  for (final Map<ECATVar,Object> framev : ecat.getFrames()) {
-	    final XnatPetscandataFrameBean frame = new XnatPetscandataFrameBean();
-	    frame.setNumber(val.getText());
+        final String name = val.getName();
+        if ("ID".equals(name)) {
+          scan.setId(String.valueOf(filei+1));
+        } else if ("frames".equals(name)) {
+          // frames is hierarchical and requires all sorts of special processing.
+          final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
+          int framei = 0;
+          for (final Map<ECATVar,Object> framev : ecat.getFrames()) {
+            final XnatPetscandataFrameBean frame = new XnatPetscandataFrameBean();
+            frame.setNumber(val.getText());
 
-	    final AttrAdapter frameAttrs = new AttrAdapter(new Collection[]{Arrays.asList(new Map[]{framev})},
-		FrameAttributes.get());
+            final AttrAdapter frameAttrs = new AttrAdapter(new Collection[]{Arrays.asList(new Map[]{framev})},
+                FrameAttributes.get());
 
-	    final Set<String> badFrameAttrs = new HashSet<String>();
+            final Set<String> badFrameAttrs = new HashSet<String>();
 
-	    List<ExtAttrValue> frameValues = null;
-	    for (boolean resolved = false; !resolved; ) {
-	      try {
-		frameValues = frameAttrs.getValues();
-		resolved = true;
-	      } catch (NoUniqueValueException e) {
-		report(e, frameAttrs, badFrameAttrs, scanNote);
-	      } catch (ConversionFailureException e) {
-		report(e, frameAttrs, badFrameAttrs, scanNote);
-	      }
-	    }
-	    assert frameValues != null;
+            List<ExtAttrValue> frameValues = null;
+            for (boolean resolved = false; !resolved; ) {
+              try {
+                frameValues = frameAttrs.getValues();
+                resolved = true;
+              } catch (NoUniqueValueException e) {
+                report(e, frameAttrs, badFrameAttrs, scanNote);
+              } catch (ConversionFailureException e) {
+                report(e, frameAttrs, badFrameAttrs, scanNote);
+              } catch (ExtAttrException e) {
+                throw new RuntimeException(e);
+              }
+            }
+            assert frameValues != null;
 
-	    framei++;
-	    
-	    for (final ExtAttrValue frameVal : setValues(frame, frameValues, "number", "starttime", "length")) {
-	      final String aname = frameVal.getName();
-	      if ("number".equals(aname)) {
-		frame.setNumber(framei);
-	      } else {
-		// Time variables need conversion from ms to s
-		final double t = Double.valueOf(frameVal.getText())/1000;
-		if ("starttime".equals(aname))
-		  frame.setStarttime(t);
-		else if ("length".equals(aname))
-		  frame.setLength(t);
-		else
-		  throw new AssertionError("unknown frame field: " + aname);
-	      }
-	    }
-	    
-	    scan.addParameters_frames_frame(frame);
-	  }
-	}
+            framei++;
+
+            for (final ExtAttrValue frameVal : setValues(frame, frameValues, "number", "starttime", "length")) {
+              final String aname = frameVal.getName();
+              if ("number".equals(aname)) {
+                frame.setNumber(framei);
+              } else {
+                // Time variables need conversion from ms to s
+                final double t = Double.valueOf(frameVal.getText())/1000;
+                if ("starttime".equals(aname))
+                  frame.setStarttime(t);
+                else if ("length".equals(aname))
+                  frame.setLength(t);
+                else
+                  throw new AssertionError("unknown frame field: " + aname);
+              }
+            }
+
+            scan.addParameters_frames_frame(frame);
+          }
+        }
       }
 
 
@@ -232,34 +239,36 @@ public final class PETSessionBuilder extends SessionBuilder {
 
       List<ExtAttrValue> imageValues = null;
       for (boolean resolved = false; !resolved; ) {
-	try {
-	  imageValues = imageAttrs.getValues();
-	  resolved = true;
-	} catch (NoUniqueValueException e) {
-	  report(e, imageAttrs, badImageAttrs, scanNote);
-	} catch (ConversionFailureException e) {
-	  report(e, imageAttrs, badImageAttrs, scanNote);
-	}
+        try {
+          imageValues = imageAttrs.getValues();
+          resolved = true;
+        } catch (NoUniqueValueException e) {
+          report(e, imageAttrs, badImageAttrs, scanNote);
+        } catch (ConversionFailureException e) {
+          report(e, imageAttrs, badImageAttrs, scanNote);
+        } catch (ExtAttrException e) {
+          throw new RuntimeException(e);
+        }
       }
       assert imageValues != null;
 
       final XnatImageresourceBean imageResource = new XnatImageresourceBean();
       for (final ExtAttrValue val : setValues(imageResource, imageValues, "URI")) {
-	assert "URI".equals(val.getName());
-	try {
-	  imageResource.setUri(Utils.getRelativeURI(es.getRoot(), files[filei]));
-	} catch (NotRootDir e) {
-	  logger.error("Data file " + files[filei].getPath() + " not contained in " + es.getRoot().getPath());
-	}
+        assert "URI".equals(val.getName());
+        try {
+          imageResource.setUri(Utils.getRelativeURI(es.getRoot(), files[filei]));
+        } catch (NotRootDir e) {
+          logger.error("Data file " + files[filei].getPath() + " not contained in " + es.getRoot().getPath());
+        }
       }
       scan.addFile(imageResource);
 
       // Add validation note if we've accumulated any messages.
       if (writeLog(sessionLog, scanNote)) {
-	scan.setEcatvalidation("errors occurred in processing; see " + sessionLog.getName());
-	loggedErrors = true;
+        scan.setEcatvalidation("errors occurred in processing; see " + sessionLog.getName());
+        loggedErrors = true;
       }
-      
+
       session.addScans_scan(scan);
     }
 
@@ -272,10 +281,10 @@ public final class PETSessionBuilder extends SessionBuilder {
     final Collection<String> failedAttrs = new TreeSet<String>(Arrays.asList(e.getExtAttrs()));
     for (final String attr : failedAttrs) {
       if (!badAttrs.contains(attr)) {
-	note.append("ECAT variable " + e.getAttr() +
-	    " has bad value (" + e.getValue() + "); unable to derive attribute(s): " +
-	    failedAttrs + NOTE_SEPARATOR);
-	badAttrs.addAll(failedAttrs);
+        note.append("ECAT variable " + e.getAttr() +
+            " has bad value (" + e.getValue() + "); unable to derive attribute(s): " +
+            failedAttrs + NOTE_SEPARATOR);
+        badAttrs.addAll(failedAttrs);
       }
       attrs.remove(e.getExtAttrs());
     }
@@ -286,12 +295,24 @@ public final class PETSessionBuilder extends SessionBuilder {
     final String attr = e.getAttribute();
     if (!badAttrs.contains(attr)) {
       note.append("Attribute \"" + attr + "\" has multiple values : " +
-	  new TreeSet<String>(Arrays.asList(e.getValues())) + NOTE_SEPARATOR);
+          new TreeSet<String>(Arrays.asList(e.getValues())) + NOTE_SEPARATOR);
       badAttrs.add(attr);
     }
     attrs.remove(attr);
   }
 
+  /*
+   * (non-Javadoc)
+   * @see org.nrg.session.SessionBuilder#getSessionInfo()
+   */
+  public final String getSessionInfo() {
+    final StringBuilder sb = new StringBuilder();
+    sb.append(es.getScans().length);
+    sb.append(" scans in ");
+    sb.append(es.getFiles().length);
+    sb.append(" files");
+    return sb.toString();
+  }
 
   /**
    * @param args roots (directory pathnames) for which XML should be written
