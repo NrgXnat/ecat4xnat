@@ -29,7 +29,7 @@
   <groupId>org.nrg</groupId>
   <artifactId>ecat4xnat</artifactId>
   <packaging>jar</packaging>
-  <version>cndabeta-0.3-SNAPSHOT</version>
+  <version>xnat-1.4b5</version>
   <name>ECAT for XNAT</name>
   <url>http://nrg.wustl.edu</url>
   <dependencies>
