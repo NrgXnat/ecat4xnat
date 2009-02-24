@@ -1,6 +1,5 @@
 /**
- * $Id: PETSessionAttributes.java,v 1.4 2007/05/04 21:14:37 karchie Exp $
- * Copyright (c) 2006,2007 Washington University
+ * Copyright (c) 2006,2007,2009 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -22,12 +21,12 @@ final class PETSessionAttributes {
   static final private AttrDefSet s = new AttrDefSet();
   static {
     // xnat: experimentData
-    s.add(new XnatAttrDef.Text("ID", PATIENT_ID));
+    s.add("label", PATIENT_ID);
     s.add("date");      // need earliest date: handled explicitly
     s.add("time");      // need earliest time: handled explicitly
     
     // xnat:subjectAssessorData
-    s.add(new XnatAttrDef.Text("subject_ID", PATIENT_ID, "INVALID: %1$s"));
+    s.add("subject_ID", PATIENT_NAME);
 
     // xnat:imageSessionData
     s.add(new XnatAttrDef.Constant("modality", "PET"));
