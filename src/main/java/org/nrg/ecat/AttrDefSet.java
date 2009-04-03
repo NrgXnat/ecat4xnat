@@ -8,4 +8,4 @@ package org.nrg.ecat;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-public final class AttrDefSet extends org.nrg.attr.AttrDefSet<ECATVar,Object> {}
+public final class AttrDefSet extends org.nrg.attr.AttrDefSet<Variable,Object> {}

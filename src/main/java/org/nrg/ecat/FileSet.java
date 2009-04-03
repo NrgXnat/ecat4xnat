@@ -26,31 +26,31 @@ import org.apache.log4j.Logger;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-public final class ECATSet implements Iterable<ECATFile> {
+public final class FileSet implements Iterable<MatrixDataFile> {
 	private static final String ECAT_MAGIC = "MATRIX7";
 	private static final int ECAT_MAGIC_OFFSET = 0;
 	private static final int ECAT_MAGIC_SIZE = 14;
 
-	private final Logger logger = Logger.getLogger(ECATSet.class);
+	private final Logger logger = Logger.getLogger(FileSet.class);
 
-	private final SortedSet<ECATFile> files = new TreeSet<ECATFile>();
+	private final SortedSet<MatrixDataFile> files = new TreeSet<MatrixDataFile>();
 
 	private final File root;
 	private final String desc;
 
 
-	public ECATSet(final File f, final Collection<ECATVar> vars) {
+	public FileSet(final File f, final Collection<Variable> vars) {
 		this(new File[]{f}, vars);
 	}
 
 
-	public ECATSet(final File[] fs, final Collection<ECATVar> vars) {
+	public FileSet(final File[] fs, final Collection<Variable> vars) {
 		root = fs[0];
 		desc = buildDesc(fs);
 
 		for (final File f : findECATFiles(fs)) {
 			try {
-				files.add(new ECATFile(f, vars));
+				files.add(new MatrixDataFile(f, vars));
 			} catch (IOException e) {
 				logger.warn("unable to read ECAT file " + f, e);
 			}
@@ -62,7 +62,7 @@ public final class ECATSet implements Iterable<ECATFile> {
 
 	public File getRoot() { return root; }
 
-	public Iterator<ECATFile> iterator() {
+	public Iterator<MatrixDataFile> iterator() {
 		return getFiles().iterator();
 	}
 
@@ -70,8 +70,8 @@ public final class ECATSet implements Iterable<ECATFile> {
 	 * Returns the ECATFile records in chronological order.
 	 * @return
 	 */
-	public List<ECATFile> getFiles() {
-		return new ArrayList<ECATFile>(files);
+	public List<MatrixDataFile> getFiles() {
+		return new ArrayList<MatrixDataFile>(files);
 	}
 	
 	private String buildDesc(final File...fs) {
@@ -138,20 +138,20 @@ public final class ECATSet implements Iterable<ECATFile> {
 	public static void main(final String[] args) {
 		BasicConfigurator.configure();
 
-		final List<ECATVar> vars = new LinkedList<ECATVar>();
+		final List<Variable> vars = new LinkedList<Variable>();
 		
 		// These are nice for display
-		vars.add(ECATVar.ORIGINAL_FILE_NAME);
-		vars.add(ECATVar.FRAME_START_TIME);
+		vars.add(Variable.ORIGINAL_FILE_NAME);
+		vars.add(Variable.FRAME_START_TIME);
 
 		for (final String arg : args) {
-			final ECATSet es = new ECATSet(new File(arg), vars);
+			final FileSet es = new FileSet(new File(arg), vars);
 
 			System.out.println("Root " + arg + "; found ECAT files: " + es.getFiles());
 
 			System.out.println("Scans:");
-			for (final ECATFile ef : es) {
-				for (final Map<ECATVar,?> values : ef.getScanValues()) {
+			for (final MatrixDataFile ef : es) {
+				for (final Map<Variable,?> values : ef.getScanValues()) {
 					System.out.println(values);
 				}
 			}

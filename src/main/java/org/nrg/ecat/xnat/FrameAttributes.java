@@ -6,7 +6,7 @@ package org.nrg.ecat.xnat;
 
 import org.nrg.attr.ReadableAttrDefSet;
 import org.nrg.ecat.AttrDefSet;
-import org.nrg.ecat.ECATVar;
+import org.nrg.ecat.Variable;
 
 /**
  * petScanData/parameters/frames/frame attributes
@@ -16,14 +16,14 @@ import org.nrg.ecat.ECATVar;
 final class FrameAttributes {
   private FrameAttributes() {}	// no instantiation
   
-  static public ReadableAttrDefSet<ECATVar,Object> get() { return s; }
+  static public ReadableAttrDefSet<Variable,Object> get() { return s; }
   
   static final private AttrDefSet s = new AttrDefSet();
   
   static {
     s.add("number");	// incrementing number, filled in by session builder
-    s.add("starttime", ECATVar.FRAME_START_TIME);
-    s.add("length", ECATVar.FRAME_DURATION);
+    s.add("starttime", Variable.FRAME_START_TIME);
+    s.add("length", Variable.FRAME_DURATION);
     s.add("units", "sec");	// session builder converts from msec
   }
 }

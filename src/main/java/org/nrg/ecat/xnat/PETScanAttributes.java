@@ -8,8 +8,8 @@ import java.util.Map;
 
 import org.nrg.attr.ReadableAttrDefSet;
 import org.nrg.ecat.AttrDefSet;
-import org.nrg.ecat.ECATVar;
-import static org.nrg.ecat.ECATVar.*;
+import org.nrg.ecat.Variable;
+import static org.nrg.ecat.Variable.*;
 
 /**
  * petScanData attributes
@@ -19,7 +19,7 @@ import static org.nrg.ecat.ECATVar.*;
 final class PETScanAttributes {
   private PETScanAttributes() {}        // no instantiation
   
-  static public ReadableAttrDefSet<ECATVar,Object> get() { return s; }
+  static public ReadableAttrDefSet<Variable,Object> get() { return s; }
   
   static final private AttrDefSet s = new AttrDefSet();
   
@@ -32,8 +32,8 @@ final class PETScanAttributes {
           "Emission rectilinear"
       };
       @Override
-      public String convertText(final Map<ECATVar,Object> vals) {
-        final ECATVar v = getAttrs().get(0);
+      public String convertText(final Map<Variable,Object> vals) {
+        final Variable v = getAttrs().get(0);
         return types[vals.containsKey(v) ? (Short)vals.get(v) : 0];
       }
     });
@@ -54,18 +54,18 @@ final class PETScanAttributes {
     s.add("parameters/dataType", DATA_TYPE);
     s.add(new XnatAttrDef.AttributesOnly("parameters/dimensions",
         new String[]{"x","y","z","num"},
-        new ECATVar[]{X_DIMENSION,Y_DIMENSION,Z_DIMENSION,NUM_DIMENSIONS}));
+        new Variable[]{X_DIMENSION,Y_DIMENSION,Z_DIMENSION,NUM_DIMENSIONS}));
     s.add(new XnatAttrDef.AttributesOnly("parameters/offset",
         new String[]{"x","y","z"},
-        new ECATVar[]{X_OFFSET,Y_OFFSET,Z_OFFSET}));
+        new Variable[]{X_OFFSET,Y_OFFSET,Z_OFFSET}));
     s.add("parameters/reconZoom", RECON_ZOOM);
     s.add(new XnatAttrDef.AttributesOnly("parameters/pixelSize",
         new String[]{"x","y","z"},
-        new ECATVar[]{X_PIXEL_SIZE,Y_PIXEL_SIZE,Z_PIXEL_SIZE}));
+        new Variable[]{X_PIXEL_SIZE,Y_PIXEL_SIZE,Z_PIXEL_SIZE}));
     s.add("parameters/filterCode", FILTER_CODE);
     s.add(new XnatAttrDef.AttributesOnly("parameters/resolution",
         new String[]{"x","y","z"},
-        new ECATVar[]{X_RESOLUTION,Y_RESOLUTION,Z_RESOLUTION}));
+        new Variable[]{X_RESOLUTION,Y_RESOLUTION,Z_RESOLUTION}));
     s.add("parameters/numRElements", NUM_R_ELEMENTS);
     s.add("parameters/numAngles", NUM_ANGLES);
     s.add("parameters/ZRotationAngle", Z_ROTATION_ANGLE);
@@ -75,7 +75,7 @@ final class PETScanAttributes {
     s.add("parameters/numAcceptedBeats", NUM_ACCEPTED_BEATS);
     s.add(new XnatAttrDef.AttributesOnly("parameters/filter",
         new String[]{"cutoff"},
-        new ECATVar[]{FILTER_CUTOFF_FREQUENCY}));
+        new Variable[]{FILTER_CUTOFF_FREQUENCY}));
     s.add("parameters/annotation", ANNOTATION);
     s.add("parameters/MT_1_1", MT_1_1);
     s.add("parameters/MT_1_2", MT_1_2);
@@ -91,10 +91,10 @@ final class PETScanAttributes {
     s.add("parameters/MT_3_4", MT_3_4);
     s.add(new XnatAttrDef.AttributesOnly("parameters/RFilter",
         new String[]{"cutoff","resolution","code","order"},
-        new ECATVar[]{RFILTER_CUTOFF,RFILTER_RESOLUTION,RFILTER_CODE,RFILTER_ORDER}));
+        new Variable[]{RFILTER_CUTOFF,RFILTER_RESOLUTION,RFILTER_CODE,RFILTER_ORDER}));
     s.add(new XnatAttrDef.AttributesOnly("parameters/ZFilter",
         new String[]{"cutoff","resolution","code","order"},
-        new ECATVar[]{ZFILTER_CUTOFF,ZFILTER_RESOLUTION,ZFILTER_CODE,ZFILTER_ORDER}));
+        new Variable[]{ZFILTER_CUTOFF,ZFILTER_RESOLUTION,ZFILTER_CODE,ZFILTER_ORDER}));
     s.add("parameters/scatterType",SCATTER_TYPE);
     s.add("parameters/reconType",RECON_TYPE);
     s.add("parameters/reconViews",RECON_VIEWS);

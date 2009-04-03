@@ -20,36 +20,36 @@ import org.apache.log4j.Logger;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-abstract class AbstractECATHeader implements ECATHeader {
-	private final Logger logger = Logger.getLogger(AbstractECATHeader.class);
-	private final ECATHeader.Header type;
-	private final SortedMap<ECATVar,Object> values;
+abstract class AbstractHeader implements Header {
+	private final Logger logger = Logger.getLogger(AbstractHeader.class);
+	private final Header.Type type;
+	private final SortedMap<Variable,Object> values;
 
-	private AbstractECATHeader(final ECATHeader.Header type, SortedMap<ECATVar,Object> v) {
+	private AbstractHeader(final Header.Type type, SortedMap<Variable,Object> v) {
 		this.type = type;
 		this.values = v;
 	}
 
-	AbstractECATHeader(final ECATHeader template) {
-		this(template.getType(), new TreeMap<ECATVar,Object>(template.getValues()));
+	AbstractHeader(final Header template) {
+		this(template.getType(), new TreeMap<Variable,Object>(template.getValues()));
 	}
 
-	AbstractECATHeader(final ECATHeader.Header type) {
-		this(type, new TreeMap<ECATVar,Object>());
+	AbstractHeader(final Header.Type type) {
+		this(type, new TreeMap<Variable,Object>());
 	}
 
 	/*
 	 * (non-Javadoc)
 	 * @see org.nrg.ecat.ECATHeader#getType()
 	 */
-	public final ECATHeader.Header getType() { return type; }
+	public final Header.Type getType() { return type; }
 
 	/*
 	 * (non-Javadoc)
 	 * @see org.nrg.ecat.ECATHeader#read(java.nio.ByteBuffer, java.util.Collection)
 	 */
-	public final void read(final ByteBuffer bbuf, final Collection<ECATVar> vars) {
-		for (final ECATVar v : new TreeSet<ECATVar>(vars)) {
+	public final void read(final ByteBuffer bbuf, final Collection<Variable> vars) {
+		for (final Variable v : new TreeSet<Variable>(vars)) {
 			if (type.equals(v.header)) {
 				set(v, v.getValue(bbuf));
 			}
@@ -60,7 +60,7 @@ abstract class AbstractECATHeader implements ECATHeader {
 	 * (non-Javadoc)
 	 * @see org.nrg.ecat.ECATHeader#set(org.nrg.ecat.ECATVar, java.lang.Object)
 	 */
-	public final Object set(final ECATVar var, Object value) {
+	public final Object set(final Variable var, Object value) {
 		if (type.equals(var.header)) {
 			return values.put(var, value);
 		} else {
@@ -74,8 +74,8 @@ abstract class AbstractECATHeader implements ECATHeader {
 	 * @see org.nrg.ecat.ECATHeader#add(...)
 	 * @param assignments
 	 */
-	public void add(final Map<ECATVar,?> assignments) {
-		for (final Map.Entry<ECATVar,?> me : assignments.entrySet()) {
+	public void add(final Map<Variable,?> assignments) {
+		for (final Map.Entry<Variable,?> me : assignments.entrySet()) {
 			if (type.equals(me.getKey().header)) {
 				values.put(me.getKey(), me.getValue());
 			}
@@ -86,7 +86,7 @@ abstract class AbstractECATHeader implements ECATHeader {
 	 * (non-Javadoc)
 	 * @see org.nrg.ecat.ECATHeader#get(org.nrg.ecat.ECATVar)
 	 */
-	public Object get(final ECATVar var) {
+	public Object get(final Variable var) {
 		return values.get(var);
 	}
 
@@ -94,7 +94,7 @@ abstract class AbstractECATHeader implements ECATHeader {
 	 * (non-Javadoc)
 	 * @see org.nrg.ecat.ECATHeader#getValues()
 	 */
-	public SortedMap<ECATVar,?> getValues() {
+	public SortedMap<Variable,?> getValues() {
 		return Collections.unmodifiableSortedMap(values);
 	}
 
@@ -129,8 +129,8 @@ abstract class AbstractECATHeader implements ECATHeader {
 	 */
 	public final void emitXML(final PrintStream out) {
 		startXML(out);
-		for (final Map.Entry<ECATVar,?> e : values.entrySet()) {
-			final ECATVar v = e.getKey();
+		for (final Map.Entry<Variable,?> e : values.entrySet()) {
+			final Variable v = e.getKey();
 			final Object val = e.getValue();
 			final Class<?> c = val.getClass();
 			if (c.isArray()) {

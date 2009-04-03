@@ -7,7 +7,7 @@ import java.io.PrintStream;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.nrg.ecat.ECATHeader.Header;
+import org.nrg.ecat.Header.Type;
 
 /**
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
@@ -20,13 +20,13 @@ public class StaticSubheaderFactory implements SubheaderFactory {
 	
 	private StaticSubheaderFactory() { }
 	
-	private static final Map<Integer,Header> fileTypes = new HashMap<Integer,Header>();
+	private static final Map<Integer,Type> fileTypes = new HashMap<Integer,Type>();
 	static {
-		fileTypes.put(6,Header.IMAGE);    // Volume 8
-		fileTypes.put(7,Header.IMAGE);    // Volume 16
+		fileTypes.put(6,Type.IMAGE);    // Volume 8
+		fileTypes.put(7,Type.IMAGE);    // Volume 16
 	}
 
-	private static final class Subheader extends AbstractECATHeader implements ECATHeader {
+	private static final class Subheader extends AbstractHeader implements Header {
 		Subheader(final int fileType) {
 			super(fileTypes.get(fileType));
 		}
@@ -43,7 +43,7 @@ public class StaticSubheaderFactory implements SubheaderFactory {
 	/* (non-Javadoc)
 	 * @see org.nrg.ecat.SubheaderFactory#create(int)
 	 */
-	public ECATHeader create(int fileType) {
+	public Header create(int fileType) {
 		return new Subheader(fileType);
 	}
 }

@@ -8,5 +8,5 @@ package org.nrg.ecat;
  *
  */
 interface SubheaderFactory {
-	public ECATHeader create(final int fileType);
+	public Header create(final int fileType);
 }

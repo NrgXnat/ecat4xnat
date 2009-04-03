@@ -28,7 +28,7 @@ import org.apache.log4j.BasicConfigurator;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-public class ECATFile implements Comparable<ECATFile> {
+public class MatrixDataFile implements Comparable<MatrixDataFile> {
 	private static final long RECORD_SIZE = 512L;
 	private static final int MAIN_HDR_RECORD = 1;
 	private static final int FIRST_DIR_RECORD = 2;
@@ -38,16 +38,16 @@ public class ECATFile implements Comparable<ECATFile> {
 	
 	private final File file;
 	private final MainHeader mainHeader;
-	private final List<ECATHeader> subheaders;
+	private final List<Header> subheaders;
 
-	public ECATFile(final File file, final Collection<ECATVar> vars) throws IOException {
+	public MatrixDataFile(final File file, final Collection<Variable> vars) throws IOException {
 		this.file = file;
 
 		mainHeader = new MainHeader();
-		vars.add(ECATVar.SCAN_START_TIME);
-		vars.add(ECATVar.ACQUISITION_TYPE);
+		vars.add(Variable.SCAN_START_TIME);
+		vars.add(Variable.ACQUISITION_TYPE);
 
-		subheaders = new ArrayList<ECATHeader>();
+		subheaders = new ArrayList<Header>();
 
 		final FileInputStream fin = new FileInputStream(file);
 		try {
@@ -96,7 +96,7 @@ public class ECATFile implements Comparable<ECATFile> {
 			for (final int subhi : subhis) {
 				final MappedByteBuffer shbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
 						(subhi-1)*RECORD_SIZE, RECORD_SIZE);
-				final ECATHeader subheader = subheaderFactory.create(fileType);
+				final Header subheader = subheaderFactory.create(fileType);
 				subheader.read(shbbuf, vars);
 				subheaders.add(subheader);
 			}
@@ -109,20 +109,20 @@ public class ECATFile implements Comparable<ECATFile> {
 
 
 	public Date getScanStartTime() {
-		return (Date)mainHeader.get(ECATVar.SCAN_START_TIME);
+		return (Date)mainHeader.get(Variable.SCAN_START_TIME);
 	}
 	
 	public Date getDoseStartTime() {
-		return (Date)mainHeader.get(ECATVar.DOSE_START_TIME);
+		return (Date)mainHeader.get(Variable.DOSE_START_TIME);
 	}
 	
-	public ECATVar.AcquisitionType getAcquisitionType() {
-		return ECATVar.AcquisitionType.getInstance((Short)mainHeader.get(ECATVar.ACQUISITION_TYPE));
+	public Variable.AcquisitionType getAcquisitionType() {
+		return Variable.AcquisitionType.getInstance((Short)mainHeader.get(Variable.ACQUISITION_TYPE));
 	}
 
 	public File getFile() { return file; }
 
-	public int compareTo(final ECATFile other) {
+	public int compareTo(final MatrixDataFile other) {
 		return this.getScanStartTime().compareTo(other.getScanStartTime());
 	}
 
@@ -130,10 +130,10 @@ public class ECATFile implements Comparable<ECATFile> {
 	/**
 	 * @return List of all variable value combinations in the file
 	 */
-	public List<SortedMap<ECATVar,?>> getScanValues() {
-		final List<SortedMap<ECATVar,?>> values = new ArrayList<SortedMap<ECATVar,?>>();
-		for (final ECATHeader subh : subheaders) {
-			final SortedMap<ECATVar,Object> v = new TreeMap<ECATVar,Object>(mainHeader.getValues());
+	public List<SortedMap<Variable,?>> getScanValues() {
+		final List<SortedMap<Variable,?>> values = new ArrayList<SortedMap<Variable,?>>();
+		for (final Header subh : subheaders) {
+			final SortedMap<Variable,Object> v = new TreeMap<Variable,Object>(mainHeader.getValues());
 			v.putAll(subh.getValues());
 			values.add(v);
 		}
@@ -143,8 +143,8 @@ public class ECATFile implements Comparable<ECATFile> {
 	/**
 	 * @return List of all subheaders in the file
 	 */
-	public List<ECATHeader> getSubheaders() {
-		return new ArrayList<ECATHeader>(subheaders);
+	public List<Header> getSubheaders() {
+		return new ArrayList<Header>(subheaders);
 	}
 
 	private static final String XML_HEADER = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
@@ -154,11 +154,11 @@ public class ECATFile implements Comparable<ECATFile> {
 		BasicConfigurator.configure();
 		System.out.println(XML_HEADER);
 		for (final String arg : args) {
-			final ECATFile ef = new ECATFile(new File(arg), ECATVar.getVars());
+			final MatrixDataFile ef = new MatrixDataFile(new File(arg), Variable.getVars());
 
 			System.out.println(String.format("<ecatfile xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"%1$s\">", arg));
 			ef.mainHeader.emitXML(System.out);
-			for (final ECATHeader header : ef.getSubheaders()) {
+			for (final Header header : ef.getSubheaders()) {
 				header.emitXML(System.out);
 			}
 

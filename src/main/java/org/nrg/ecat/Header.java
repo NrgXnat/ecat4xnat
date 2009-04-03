@@ -14,20 +14,20 @@ import java.util.SortedMap;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-public interface ECATHeader {
-	public static enum Header { MAIN, IMAGE };
+public interface Header {
+	public static enum Type { MAIN, IMAGE };
 	
-	public Header getType();
+	public Type getType();
 	
-	public Object set(ECATVar var, Object value);
+	public Object set(Variable var, Object value);
 	
-	public void read(ByteBuffer b, Collection<ECATVar> vars);
+	public void read(ByteBuffer b, Collection<Variable> vars);
 	
-	public void add(Map<ECATVar,?> vars);
+	public void add(Map<Variable,?> vars);
 	
-	public Object get(ECATVar var);
+	public Object get(Variable var);
 	
-	public SortedMap<ECATVar,?> getValues();
+	public SortedMap<Variable,?> getValues();
 	
 	/**
 	 * Generates a simple XML representation of the header contents

@@ -44,10 +44,10 @@ import org.nrg.xdat.bean.XnatPetscandataFrameBean;
 import org.nrg.xdat.bean.XnatPetsessiondataBean;
 
 import org.nrg.ecat.AttrAdapter;
-import org.nrg.ecat.ECATFile;
-import org.nrg.ecat.ECATHeader;
-import org.nrg.ecat.ECATSet;
-import org.nrg.ecat.ECATVar;
+import org.nrg.ecat.MatrixDataFile;
+import org.nrg.ecat.Header;
+import org.nrg.ecat.FileSet;
+import org.nrg.ecat.Variable;
 
 /**
  * Builds a petSessionData document from a set of ECAT files
@@ -57,14 +57,14 @@ import org.nrg.ecat.ECATVar;
 public final class PETSessionBuilder extends SessionBuilder {
 	private final static String NOTE_SEPARATOR = System.getProperty("line.separator");
 
-	private static final Set<ECATVar> requiredVars = new HashSet<ECATVar>();
+	private static final Set<Variable> requiredVars = new HashSet<Variable>();
 
 	private final Logger logger = Logger.getLogger(PETSessionBuilder.class);
 	private final MicroLogFactory logWriterFactory;
 
-	private final ECATSet es;
+	private final FileSet es;
 
-	public PETSessionBuilder(final ECATSet es, final Writer writer, final String project) {
+	public PETSessionBuilder(final FileSet es, final Writer writer, final String project) {
 		super(es.getRoot().getPath(), writer);
 		this.es = es;
 		this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
@@ -76,18 +76,18 @@ public final class PETSessionBuilder extends SessionBuilder {
 	 * @param project Name of the project
 	 */
 	public PETSessionBuilder(final File ecatdir, final Writer writer, final String project) {
-		this(new ECATSet(ecatdir, getRequiredECATVars()), writer, project);
+		this(new FileSet(ecatdir, getRequiredECATVars()), writer, project);
 	}
 
 	
-	public static Set<ECATVar> getRequiredECATVars() {
+	public static Set<Variable> getRequiredECATVars() {
 		if (requiredVars.isEmpty()) {
 			requiredVars.addAll(PETSessionAttributes.get().getNativeAttrs());
 			requiredVars.addAll(PETScanAttributes.get().getNativeAttrs());
 			requiredVars.addAll(ImageResourceAttributes.get().getNativeAttrs());
 			requiredVars.addAll(FrameAttributes.get().getNativeAttrs());
-			requiredVars.add(ECATVar.ACQUISITION_TYPE);
-			requiredVars.add(ECATVar.DOSE_START_TIME);	// we use this explicitly
+			requiredVars.add(Variable.ACQUISITION_TYPE);
+			requiredVars.add(Variable.DOSE_START_TIME);	// we use this explicitly
 		}
 		return requiredVars;
 	}
@@ -96,18 +96,18 @@ public final class PETSessionBuilder extends SessionBuilder {
 	@SuppressWarnings("unchecked")
 	@Override
 	protected XnatImagesessiondataBean build() throws IOException,MultipleSessionException {
-		final List<ECATFile> files = es.getFiles();
+		final List<MatrixDataFile> files = es.getFiles();
 		if (files.isEmpty()) {
 			return null;
 		}
 
 		final Date studyDate = files.get(0).getScanStartTime();
 
-		final Map<ECATVar.AcquisitionType,Date> doseStartTimes = new HashMap<ECATVar.AcquisitionType,Date>();
+		final Map<Variable.AcquisitionType,Date> doseStartTimes = new HashMap<Variable.AcquisitionType,Date>();
 
 		// Extract dose start times for each acquisition type.
-		for (final ECATFile ef : files) {
-			final ECATVar.AcquisitionType type = ef.getAcquisitionType();
+		for (final MatrixDataFile ef : files) {
+			final Variable.AcquisitionType type = ef.getAcquisitionType();
 			if (doseStartTimes.containsKey(type)) {
 				logger.warn("Multiple dose start times for acquisition type " + type);
 			} else {
@@ -158,15 +158,15 @@ public final class PETSessionBuilder extends SessionBuilder {
 					final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
 					session.setTime(timef.format(studyDate));
 				} else if ("tracer".equals(name)) {
-					if (doseStartTimes.containsKey(ECATVar.AcquisitionType.DYNAMIC_EMISSION))
-						session.setTracer_starttime(doseStartTimes.get(ECATVar.AcquisitionType.DYNAMIC_EMISSION));
-					if (doseStartTimes.containsKey(ECATVar.AcquisitionType.TRANSMISSION))
-						session.setTracer_transmissions_starttime(doseStartTimes.get(ECATVar.AcquisitionType.TRANSMISSION));
+					if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION))
+						session.setTracer_starttime(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION));
+					if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION))
+						session.setTracer_transmissions_starttime(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION));
 				}
 			}
 
 			int scani = 0;
-			for (final ECATFile ef : files) {
+			for (final MatrixDataFile ef : files) {
 				scani++;
 				final AttrAdapter scanAttrs = new AttrAdapter(ef);
 
@@ -203,7 +203,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 							// frames is hierarchical and requires all sorts of special processing.
 							//             final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
 							int framei = 0;
-							for (final ECATHeader framev : ef.getSubheaders()) {
+							for (final Header framev : ef.getSubheaders()) {
 								final XnatPetscandataFrameBean frame = new XnatPetscandataFrameBean();
 								frame.setNumber(val.getText());
 

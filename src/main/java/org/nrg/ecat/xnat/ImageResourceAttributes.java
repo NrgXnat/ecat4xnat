@@ -4,11 +4,11 @@
  */
 package org.nrg.ecat.xnat;
 
-import static org.nrg.ecat.ECATVar.*;
+import static org.nrg.ecat.Variable.*;
 
 import org.nrg.attr.ReadableAttrDefSet;
 import org.nrg.ecat.AttrDefSet;
-import org.nrg.ecat.ECATVar;
+import org.nrg.ecat.Variable;
 
 /**
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
@@ -17,7 +17,7 @@ import org.nrg.ecat.ECATVar;
 final class ImageResourceAttributes {
   private ImageResourceAttributes() {}  // no instantiation
   
-  static public ReadableAttrDefSet<ECATVar,Object> get() { return s; }
+  static public ReadableAttrDefSet<Variable,Object> get() { return s; }
   
   static final private AttrDefSet s = new AttrDefSet();
   
@@ -27,11 +27,11 @@ final class ImageResourceAttributes {
     s.add("content", "RAW");
     s.add(new XnatAttrDef.AttributesOnly("dimensions",
         new String[]{"x","y","z","volumes"},
-        new ECATVar[]{X_DIMENSION,Y_DIMENSION,Z_DIMENSION,NUM_FRAMES}
+        new Variable[]{X_DIMENSION,Y_DIMENSION,Z_DIMENSION,NUM_FRAMES}
     ));
     s.add(new XnatAttrDef.AttributesOnly("voxelRes",
         new String[]{"x","y","z","units"},
-        new ECATVar[]{X_PIXEL_SIZE,Y_PIXEL_SIZE,Z_PIXEL_SIZE,PIXEL_SIZE_UNITS}
+        new Variable[]{X_PIXEL_SIZE,Y_PIXEL_SIZE,Z_PIXEL_SIZE,PIXEL_SIZE_UNITS}
     ));
   }
 }

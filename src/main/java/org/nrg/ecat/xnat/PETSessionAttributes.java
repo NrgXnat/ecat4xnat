@@ -4,8 +4,8 @@
 package org.nrg.ecat.xnat;
 
 import org.nrg.attr.ReadableAttrDefSet;
-import org.nrg.ecat.ECATVar;
-import static org.nrg.ecat.ECATVar.*;
+import org.nrg.ecat.Variable;
+import static org.nrg.ecat.Variable.*;
 import org.nrg.ecat.AttrDefSet;
 
 /**
@@ -16,7 +16,7 @@ import org.nrg.ecat.AttrDefSet;
 final class PETSessionAttributes {
   private PETSessionAttributes() {}     // no instantiation
   
-  static public ReadableAttrDefSet<ECATVar,Object> get() { return s; }
+  static public ReadableAttrDefSet<Variable,Object> get() { return s; }
   
   static final private AttrDefSet s = new AttrDefSet();
   static {
