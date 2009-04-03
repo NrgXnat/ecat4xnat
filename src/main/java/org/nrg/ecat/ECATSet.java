@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Map;
+import java.util.SortedMap;
 
 import org.apache.log4j.BasicConfigurator;
 import org.apache.log4j.Logger;
@@ -39,11 +40,12 @@ public final class ECATSet {
   private final File[] files;
   private final String desc;
 
-  private final Collection<Map<ECATVar,Object>>[] values;
+  private final List<SortedMap<ECATVar,?>>[] values;
 
   public ECATSet(final File f, final Collection<ECATVar> vars) {
     this(new File[]{f}, vars);
   }
+
 
   @SuppressWarnings("unchecked")
   public ECATSet(final File[] fs, final Collection<ECATVar> vars) {
@@ -51,7 +53,7 @@ public final class ECATSet {
     desc = buildDesc(fs);
     files = findECATFiles(fs);
 
-    values = new Collection[files.length];
+    values = new List[files.length];
 
     for (int i = 0; i < files.length; i++) {
       final ECATFile ef;
@@ -137,7 +139,7 @@ public final class ECATSet {
   }
 
 
-  public Collection<Map<ECATVar,Object>>[] getScans() {
+  public List<SortedMap<ECATVar,?>>[] getScans() {
     return values;
   }
 
@@ -154,9 +156,9 @@ public final class ECATSet {
       System.out.println("Root " + arg + "; found ECAT files: " + Arrays.asList(es.getFiles()));
 
       System.out.println("Scans:");
-      for (final Collection<Map<ECATVar,Object>> scan : es.getScans()) {
-	for (final Map<ECATVar,Object> comb : scan)
-	  for (Map.Entry<ECATVar,Object> e : comb.entrySet())
+      for (final Collection<SortedMap<ECATVar,?>> scan : es.getScans()) {
+	for (final Map<ECATVar,?> comb : scan)
+	  for (Map.Entry<ECATVar,?> e : comb.entrySet())
 	    System.out.println(" " + e.getKey() + " = " + e.getValue());
       }
     }

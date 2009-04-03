@@ -1,6 +1,5 @@
 /**
- * $Id: ECATVar.java,v 1.2 2007/02/16 17:34:54 karchie Exp $
- * Copyright (c) 2006 Washington University
+ * Copyright (c) 2006-2009 Washington University
  */
 package org.nrg.ecat;
 
@@ -10,9 +9,9 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedList;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.nrg.ecat.ECATHeader.Header; 
 
 /**
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
@@ -28,23 +27,6 @@ public abstract class ECATVar implements Comparable<ECATVar> {
     return l;
   }
   
-  private static final Map<Integer,Header> fileTypes = new HashMap<Integer,Header>();
-  static {
-    fileTypes.put(6,Header.IMAGE);    // Volume 8
-    fileTypes.put(7,Header.IMAGE);    // Volume 16
-  }
-  
-  public static Header getHeaderType(final int fileType) { return fileTypes.get(fileType); }
-
-  private static final Map<Header,String> headerNames = new HashMap<Header,String>();
-  static {
-    headerNames.put(Header.MAIN, "Main");
-    headerNames.put(Header.IMAGE, "Image");
-  }
-
-  public static String getHeaderName(final Header header) { return headerNames.get(header); }
-  
-
   protected final String name;
   protected final int offset;
   protected final int size;
@@ -69,10 +51,6 @@ public abstract class ECATVar implements Comparable<ECATVar> {
     final int hc = this.header.compareTo(o.header);
     return hc == 0 ? offset-o.offset : hc;
   }
-  
-  public static enum Header {
-    MAIN, IMAGE
-  };
   
   public abstract Object getValue(ByteBuffer bb);
   
