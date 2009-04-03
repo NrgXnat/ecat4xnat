@@ -3,7 +3,7 @@
  */
 package org.nrg.ecat;
 
-import java.io.PrintWriter;
+import java.io.PrintStream;
 import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.Map;
@@ -33,5 +33,5 @@ public interface ECATHeader {
 	 * Generates a simple XML representation of the header contents
 	 * @param out
 	 */
-	public void emitXML(PrintWriter out);
+	public void emitXML(PrintStream out);
 }

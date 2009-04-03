@@ -6,25 +6,29 @@ package org.nrg.ecat;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.PrintWriter;
 
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.LinkedList;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Queue;
 
+import org.apache.log4j.BasicConfigurator;
+
 
 /**
+ * Representation of a single ECAT matrix data file
+ * Natural ordering is by scan start time
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  *
  */
-public class ECATFile {
+public class ECATFile implements Comparable<ECATFile> {
 	private static final long RECORD_SIZE = 512L;
 	private static final int MAIN_HDR_RECORD = 1;
 	private static final int FIRST_DIR_RECORD = 2;
@@ -32,85 +36,114 @@ public class ECATFile {
 
 	private static final SubheaderFactory subheaderFactory = StaticSubheaderFactory.getInstance();
 	
+	private final File file;
 	private final MainHeader mainHeader;
 	private final List<ECATHeader> subheaders;
 
-	public ECATFile(final File f, final Collection<ECATVar> vars) throws IOException {
+	public ECATFile(final File file, final Collection<ECATVar> vars) throws IOException {
+		this.file = file;
+
 		mainHeader = new MainHeader();
+		vars.add(ECATVar.SCAN_START_TIME);
+		vars.add(ECATVar.ACQUISITION_TYPE);
+
 		subheaders = new ArrayList<ECATHeader>();
 
-		final FileInputStream fin = new FileInputStream(f);
-		final FileChannel fc = fin.getChannel();
+		final FileInputStream fin = new FileInputStream(file);
+		try {
+			final FileChannel fc = fin.getChannel();
 
-		// Read the main header.
-		final MappedByteBuffer bbuf = fc.map(FileChannel.MapMode.READ_ONLY,
-				(MAIN_HDR_RECORD-1)*RECORD_SIZE, RECORD_SIZE);
+			// Read the main header.
+			final MappedByteBuffer bbuf = fc.map(FileChannel.MapMode.READ_ONLY,
+					(MAIN_HDR_RECORD-1)*RECORD_SIZE, RECORD_SIZE);
 
-		mainHeader.read(bbuf, vars);
+			mainHeader.read(bbuf, vars);
 
-		final int fileType = bbuf.getShort(FILE_TYPE_OFFSET);
+			final int fileType = bbuf.getShort(FILE_TYPE_OFFSET);
 
-		// Walk the directory(ies) to build a list of subheaders
-		final Queue<Integer> directories = new LinkedList<Integer>();
-		directories.add(FIRST_DIR_RECORD);
-		final List<Integer> subhis = new ArrayList<Integer>();
-		for (Integer dirrec = directories.poll(); dirrec != null; dirrec = directories.poll()) {
-			final MappedByteBuffer dbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
-					(dirrec-1)*RECORD_SIZE, RECORD_SIZE);
+			// Walk the directory(ies) to build a list of subheaders
+			final Queue<Integer> directories = new LinkedList<Integer>();
+			directories.add(FIRST_DIR_RECORD);
+			final List<Integer> subhis = new ArrayList<Integer>();
+			for (Integer dirrec = directories.poll(); dirrec != null; dirrec = directories.poll()) {
+				final MappedByteBuffer dbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
+						(dirrec-1)*RECORD_SIZE, RECORD_SIZE);
 
-			// First examine the directory info to see if this record points
-			// to another directory.
-			dbbuf.getInt();  // # of entries free
-			final int nextDirRecord = dbbuf.getInt();
-			dbbuf.getInt(); // previous directory record
-			final int nEntriesUsed = dbbuf.getInt();
+				// First examine the directory info to see if this record points
+				// to another directory.
+				dbbuf.getInt();  // # of entries free
+				final int nextDirRecord = dbbuf.getInt();
+				dbbuf.getInt(); // previous directory record
+				final int nEntriesUsed = dbbuf.getInt();
 
-			if (nextDirRecord != FIRST_DIR_RECORD) {
-				directories.add(nextDirRecord);
-			}
+				if (nextDirRecord != FIRST_DIR_RECORD) {
+					directories.add(nextDirRecord);
+				}
 
-			// Now add all referred subheaders to the list.
-			for (int i = 0; i < nEntriesUsed; i++) {
-				dbbuf.getInt();          // ID
-				final int subhi = dbbuf.getInt();
-				dbbuf.getInt(); // last data record
-				final int status = dbbuf.getInt();
-				if (status == 1) {
-					subhis.add(subhi);
+				// Now add all referred subheaders to the list.
+				for (int i = 0; i < nEntriesUsed; i++) {
+					dbbuf.getInt();          // ID
+					final int subhi = dbbuf.getInt();
+					dbbuf.getInt(); // last data record
+					final int status = dbbuf.getInt();
+					if (status == 1) {
+						subhis.add(subhi);
+					}
 				}
 			}
-		}
 
-		// Now read each subheader to extract variables.
-		for (final int subhi : subhis) {
-			final MappedByteBuffer shbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
-					(subhi-1)*RECORD_SIZE, RECORD_SIZE);
-			final ECATHeader subheader = subheaderFactory.create(fileType);
-			subheader.read(shbbuf, vars);
-			subheaders.add(subheader);
-		}
+			// Now read each subheader to extract variables.
+			for (final int subhi : subhis) {
+				final MappedByteBuffer shbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
+						(subhi-1)*RECORD_SIZE, RECORD_SIZE);
+				final ECATHeader subheader = subheaderFactory.create(fileType);
+				subheader.read(shbbuf, vars);
+				subheaders.add(subheader);
+			}
+			fc.close();
 
-		fc.close();
-		fin.close();
+		} finally {
+			fin.close();
+		}
+	}
+
+
+	public Date getScanStartTime() {
+		return (Date)mainHeader.get(ECATVar.SCAN_START_TIME);
+	}
+	
+	public Date getDoseStartTime() {
+		return (Date)mainHeader.get(ECATVar.DOSE_START_TIME);
+	}
+	
+	public ECATVar.AcquisitionType getAcquisitionType() {
+		return ECATVar.AcquisitionType.getInstance((Short)mainHeader.get(ECATVar.ACQUISITION_TYPE));
+	}
+
+	public File getFile() { return file; }
+
+	public int compareTo(final ECATFile other) {
+		return this.getScanStartTime().compareTo(other.getScanStartTime());
 	}
 
 
 	/**
 	 * @return List of all variable value combinations in the file
 	 */
-	public List<SortedMap<ECATVar,?>> getValues() {
+	public List<SortedMap<ECATVar,?>> getScanValues() {
 		final List<SortedMap<ECATVar,?>> values = new ArrayList<SortedMap<ECATVar,?>>();
 		for (final ECATHeader subh : subheaders) {
 			final SortedMap<ECATVar,Object> v = new TreeMap<ECATVar,Object>(mainHeader.getValues());
 			v.putAll(subh.getValues());
+			values.add(v);
 		}
 		return values;
 	}
 
 	/**
-	 * @return List of all headers in the file
+	 * @return List of all subheaders in the file
 	 */
-	public List<ECATHeader> getHeaders() {
+	public List<ECATHeader> getSubheaders() {
 		return new ArrayList<ECATHeader>(subheaders);
 	}
 
@@ -118,18 +151,18 @@ public class ECATFile {
 
 
 	public static void main(final String[] args) throws IOException {
-		final PrintWriter writer = new PrintWriter(System.out);
-		writer.println(XML_HEADER);
+		BasicConfigurator.configure();
+		System.out.println(XML_HEADER);
 		for (final String arg : args) {
 			final ECATFile ef = new ECATFile(new File(arg), ECATVar.getVars());
 
-			writer.println(String.format("<ecatfile xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"%1$s\">", arg));
-
-			for (final ECATHeader header : ef.getHeaders()) {
-				header.emitXML(writer);
+			System.out.println(String.format("<ecatfile xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"%1$s\">", arg));
+			ef.mainHeader.emitXML(System.out);
+			for (final ECATHeader header : ef.getSubheaders()) {
+				header.emitXML(System.out);
 			}
-			
-			writer.println("</ecatfile>");
+
+			System.out.println("</ecatfile>");
 		}
 	}
 }

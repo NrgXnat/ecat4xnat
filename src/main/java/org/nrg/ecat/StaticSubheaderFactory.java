@@ -3,7 +3,7 @@
  */
 package org.nrg.ecat;
 
-import java.io.PrintWriter;
+import java.io.PrintStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -31,11 +31,11 @@ public class StaticSubheaderFactory implements SubheaderFactory {
 			super(fileTypes.get(fileType));
 		}
 		
-		protected void startXML(final PrintWriter out) {
+		protected void startXML(final PrintStream out) {
 			out.println(String.format("<subheader type=\"%1$s\">", getType()));
 		}
 		
-		protected void endXML(final PrintWriter out) {
+		protected void endXML(final PrintStream out) {
 			out.println("</subheader>");
 		}
 	}
