@@ -13,8 +13,10 @@ import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.LinkedList;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Queue;
@@ -40,10 +42,11 @@ public class MatrixDataFile implements Comparable<MatrixDataFile> {
 	private final MainHeader mainHeader;
 	private final List<Header> subheaders;
 
-	public MatrixDataFile(final File file, final Collection<Variable> vars) throws IOException {
+	public MatrixDataFile(final File file, final Collection<Variable> reqvars) throws IOException {
 		this.file = file;
 
 		mainHeader = new MainHeader();
+		final Set<Variable> vars = new LinkedHashSet<Variable>(reqvars);
 		vars.add(Variable.SCAN_START_TIME);
 		vars.add(Variable.ACQUISITION_TYPE);
 
