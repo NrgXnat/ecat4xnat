@@ -21,12 +21,12 @@ final class PETSessionAttributes {
   static final private AttrDefSet s = new AttrDefSet();
   static {
     // xnat: experimentData
-    s.add("label", PATIENT_ID);
+    s.add(new XnatAttrDef.Word("label", PATIENT_ID));
     s.add("date");      // need earliest date: handled explicitly
     s.add("time");      // need earliest time: handled explicitly
     
     // xnat:subjectAssessorData
-    s.add("subject_ID", PATIENT_NAME);
+    s.add(new XnatAttrDef.Word("subject_ID", PATIENT_NAME));
 
     // xnat:imageSessionData
     s.add(new XnatAttrDef.Constant("modality", "PET"));

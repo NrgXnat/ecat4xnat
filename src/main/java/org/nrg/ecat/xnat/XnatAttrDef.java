@@ -42,6 +42,20 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable,Object> {
     public Text(final String name, final Variable var) { super(name, var); }
   }
    
+  public static class Word extends ExtAttrDef.Text<Variable,Object> implements XnatAttrDef {
+      public Word(final String name, final Variable var, final String format) {
+	  super(name, var, format);
+      }
+      
+      public Word(final String name, final Variable var) { super(name, var); }
+      
+      @Override
+      public String convertText(final Map<Variable,Object> vals) throws ConversionFailureException {
+	  final String s = super.convertText(vals);
+	  return null == s ? null : s.replaceAll("\\W", "_");
+      }
+  }
+  
   public static class ArrayElement extends Abstract {
     final int i;
     public ArrayElement(final String name, final Variable var, final int i) {
