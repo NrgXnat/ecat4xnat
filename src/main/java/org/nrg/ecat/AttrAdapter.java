@@ -1,18 +1,19 @@
 /**
- * Copyright (c) 2006 Washington University
+ * Copyright (c) 2006,2009 Washington University
  */
 package org.nrg.ecat;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.LinkedList;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Set;
 
 import org.nrg.attr.AbstractAttrAdapter;
+import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ReadableAttrDefSet;
 
 /**
@@ -50,11 +51,14 @@ public final class AttrAdapter extends AbstractAttrAdapter<Variable,Object> {
   }
   
   @Override
-  public Collection<Map<Variable,Object>> getUniqueCombinationsGivenValues(Map<Variable,Object> given, Collection<Variable> attrs) {
-    List<Map<Variable,Object>> combs = new LinkedList<Map<Variable,Object>>();
+  public Collection<Map<Variable,Object>> getUniqueCombinationsGivenValues(Map<Variable,Object> given,
+		  Collection<Variable> attrs,
+		  Map<Variable,ConversionFailureException> failures) {
+    List<Map<Variable,Object>> combs = new ArrayList<Map<Variable,Object>>();
     
-    if (attrs.size() == 0)      // special case for empty external attributes
+    if (attrs.size() == 0) {    // special case for empty external attributes
       return combs;
+    }
     
     // Each map in the dataset is the set of variable values for a single scan.
     // For each set that matches the constraints, make a copy including only the requested attribute.
@@ -62,8 +66,9 @@ public final class AttrAdapter extends AbstractAttrAdapter<Variable,Object> {
       // If any of the constraints don't match, move on to the next combination
       for (final Map.Entry<Variable,Object> e : given.entrySet()) {
         final Variable v = e.getKey();
-        if (!comb.containsKey(v) || !comb.get(v).equals(e.getValue()))
+        if (!comb.containsKey(v) || !comb.get(v).equals(e.getValue())) {
           continue combination_loop;
+        }
       }
 
       // Passed all tests, make a copy of the values including only the requested attributes
