@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006-2008 Washington University
+ * Copyright (c) 2006-2009 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -9,14 +9,12 @@ import java.io.IOException;
 import java.io.Writer;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.HashSet;
-import java.util.TreeSet;
 
 import java.text.SimpleDateFormat;
 
@@ -24,7 +22,7 @@ import org.apache.log4j.BasicConfigurator;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
-import org.nrg.attr.ExtAttrException;
+import org.nrg.attr.ExtAttrDef;
 import org.nrg.attr.Utils;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ExtAttrValue;
@@ -55,8 +53,6 @@ import org.nrg.ecat.Variable;
  *
  */
 public final class PETSessionBuilder extends SessionBuilder {
-    private final static String NOTE_SEPARATOR = System.getProperty("line.separator");
-
     private static final Set<Variable> requiredVars = new HashSet<Variable>();
 
     private final Logger logger = Logger.getLogger(PETSessionBuilder.class);
@@ -98,6 +94,7 @@ public final class PETSessionBuilder extends SessionBuilder {
     protected XnatImagesessiondataBean build() throws IOException,MultipleSessionException {
 	final List<MatrixDataFile> files = es.getFiles();
 	if (files.isEmpty()) {
+	    logger.warn("no ECAT files found in " + es.getRoot());
 	    return null;
 	}
 
@@ -118,27 +115,21 @@ public final class PETSessionBuilder extends SessionBuilder {
 
 	final MicroLog sessionLog = logWriterFactory.getLog("ecattoxnat.log");
 	try {
-	    final Set<String> badSessionAttrs = new HashSet<String>();
-
 	    final AttrAdapter sessionAttrs = new AttrAdapter(es);
 	    sessionAttrs.add(PETSessionAttributes.get());
-	    List<ExtAttrValue> sessionValues = null;
-	    for (boolean resolved = false; !resolved; ) {
-		try {
-		    sessionValues = sessionAttrs.getValues();
-		    resolved = true;
-		} catch (NoUniqueValueException e) {
-		    if ("ID".equals(e.getAttribute())) {     // Session ID must be unique
-			throw new MultipleSessionException(e.getValues());
+	    final Map<ExtAttrDef<Variable,Object>,Exception> failures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+	    final List<ExtAttrValue> sessionValues = getValues(sessionAttrs, failures);
+	    for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
+		final Exception cause = me.getValue();
+		if (cause instanceof NoUniqueValueException) {
+		    final NoUniqueValueException nuve = (NoUniqueValueException)cause;
+		    if ("ID".equals(nuve.getAttribute())) {
+			throw new MultipleSessionException(nuve.getValues());
 		    }
-		    report(e, sessionAttrs, badSessionAttrs, sessionLog);
-		} catch (ConversionFailureException e) {
-		    report(e, sessionAttrs, badSessionAttrs, sessionLog);
-		} catch (ExtAttrException e) {
-		    throw new RuntimeException(e);  // this shouldn't happen
+		} else {
+		    report("session", me.getKey(), me.getValue(), sessionLog);
 		}
 	    }
-	    assert sessionValues != null;
 
 	    /*
 	     * Some attributes need extra processing:
@@ -174,25 +165,12 @@ public final class PETSessionBuilder extends SessionBuilder {
 
 		final XnatPetscandataBean scan = new XnatPetscandataBean();
 
+		final Map<ExtAttrDef<Variable,Object>,Exception> scanFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
 		final MicroLog scanLog = new SubMicroLog(sessionLog);
 		try {
-		    final Set<String> badScanAttrs = new HashSet<String>();
-
-		    List<ExtAttrValue> scanValues = null;
-		    for (boolean resolved = false; !resolved; ) {
-			try {
-			    scanValues = scanAttrs.getValues();
-			    resolved = true;
-			} catch (NoUniqueValueException e) {
-			    report(e, scanAttrs, badScanAttrs, scanLog);
-			} catch (ConversionFailureException e) {
-			    report(e, scanAttrs, badScanAttrs, scanLog);
-			} catch (ExtAttrException e) {
-			    throw new RuntimeException(e);
-			}
-		    }
-		    assert scanValues != null;
-
+		    final List<ExtAttrValue> scanValues = getValues(scanAttrs, scanFailures);
+		    reportAll("scan " + scani, scanFailures, sessionLog);
+		    
 		    // As with the session, some attributes need a little extra handling.
 		    for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames")) {
 			final String name = val.getName();
@@ -208,23 +186,10 @@ public final class PETSessionBuilder extends SessionBuilder {
 				frame.setNumber(val.getText());
 
 				final AttrAdapter frameAttrs = new AttrAdapter(framev, FrameAttributes.get());
-
-				final Set<String> badFrameAttrs = new HashSet<String>();
-
-				List<ExtAttrValue> frameValues = null;
-				for (boolean resolved = false; !resolved; ) {
-				    try {
-					frameValues = frameAttrs.getValues();
-					resolved = true;
-				    } catch (NoUniqueValueException e) {
-					report(e, frameAttrs, badFrameAttrs, scanLog);
-				    } catch (ConversionFailureException e) {
-					report(e, frameAttrs, badFrameAttrs, scanLog);
-				    } catch (ExtAttrException e) {
-					throw new RuntimeException(e);
-				    }
-				}
-				assert frameValues != null;
+				
+				final Map<ExtAttrDef<Variable,Object>,Exception> frameFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+				final List<ExtAttrValue> frameValues = getValues(frameAttrs, frameFailures);
+				reportAll("scan " + scani + " frame " + framei, frameFailures, sessionLog);
 
 				framei++;
 
@@ -255,25 +220,12 @@ public final class PETSessionBuilder extends SessionBuilder {
 		    }
 
 
-		    final Set<String> badImageAttrs = new HashSet<String>();
-
 		    final AttrAdapter imageAttrs = new AttrAdapter(ef);
 		    imageAttrs.add(ImageResourceAttributes.get());
 
-		    List<ExtAttrValue> imageValues = null;
-		    for (boolean resolved = false; !resolved; ) {
-			try {
-			    imageValues = imageAttrs.getValues();
-			    resolved = true;
-			} catch (NoUniqueValueException e) {
-			    report(e, imageAttrs, badImageAttrs, scanLog);
-			} catch (ConversionFailureException e) {
-			    report(e, imageAttrs, badImageAttrs, scanLog);
-			} catch (ExtAttrException e) {
-			    throw new RuntimeException(e);
-			}
-		    }
-		    assert imageValues != null;
+		    final Map<ExtAttrDef<Variable,Object>,Exception> imageFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+		    List<ExtAttrValue> imageValues = getValues(imageAttrs, imageFailures);
+		    reportAll("scan " + scani + " image", imageFailures, sessionLog);
 
 		    final XnatImageresourceBean imageResource = new XnatImageresourceBean();
 		    for (final ExtAttrValue val : setValues(imageResource, imageValues, "URI")) {
@@ -302,38 +254,56 @@ public final class PETSessionBuilder extends SessionBuilder {
     }
 
 
-    private static void report(final ConversionFailureException e,
-	    final AttrAdapter attrs, final Collection<String> badAttrs, final MicroLog log) {
-	final Collection<String> failedAttrs = new TreeSet<String>(Arrays.asList(e.getExtAttrs()));
-	for (final String attr : failedAttrs) {
-	    if (!badAttrs.contains(attr)) {
-		try {
-		    log.log("ECAT variable " + e.getAttr() +
-			    " has bad value (" + e.getValue() + "); unable to derive attribute(s): " +
-			    failedAttrs + NOTE_SEPARATOR);
-		} catch (IOException e1) {
-		    Logger.getLogger(PETSessionBuilder.class).error("Unable to write to session log", e1);
-		}
-		badAttrs.addAll(failedAttrs);
+    private static StringBuilder startReport(final Object context, final Object subject) {
+	return new StringBuilder(context.toString()).append(" attribute ").append(subject);
+    }
+
+    private static void report(final Object context, final Object subject, final Exception e, final MicroLog log) {
+	try {
+	    if (e instanceof ConversionFailureException) {
+		report(context, subject, (ConversionFailureException)e, log);
+	    } else if (e instanceof NoUniqueValueException) {
+		report(context, subject, (NoUniqueValueException)e, log);
+	    } else {
+		final StringBuilder sb = startReport(context, subject);
+		sb.append(" could not be resolved :").append(e);
+		log.log(sb.toString());
 	    }
-	    attrs.remove(e.getExtAttrs());
+	} catch (IOException e1) {
+	    Logger.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
 	}
     }
 
-    private static void report(final NoUniqueValueException e,
-	    final AttrAdapter attrs, final Collection<String> badAttrs, final MicroLog log) {
-	final String attr = e.getAttribute();
-	if (!badAttrs.contains(attr)) {
-	    try {
-		log.log("Attribute \"" + attr + "\" has multiple values : " +
-			new TreeSet<String>(Arrays.asList(e.getValues())) + NOTE_SEPARATOR);
-	    } catch (IOException e1) {
-		Logger.getLogger(PETSessionBuilder.class).error("Unable to write to session log", e1);
-	    }
-	    badAttrs.add(attr);
-	}
-	attrs.remove(attr);
+    private static void report(final Object context, final Object subject,
+	    final ConversionFailureException e, final MicroLog log) throws IOException {
+	final StringBuilder sb = startReport(context, subject);
+	sb.append(": ECAT attribute ").append(e.getAttr());
+	sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
+	sb.append(Arrays.toString(e.getExtAttrs()));
+	log.log(sb.toString());
     }
+
+    private static void report(final Object context, final Object subject,
+	    final NoUniqueValueException e, final MicroLog log) throws IOException {
+	final StringBuilder sb = startReport(context, subject);
+	if (0 == e.getValues().length) {
+	    sb.append(" has no value");
+	} else {
+	    sb.append(" has multiple values: ").append(Arrays.toString(e.getValues()));
+	}
+	log.log(sb.toString());
+    }
+    
+    private static void reportAll(final Object context,
+	    final Map<ExtAttrDef<Variable,Object>,Exception> failures,
+	    final MicroLog log) {
+	for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
+	    report(context, me.getKey(), me.getValue(), log);
+	}
+    }
+    
+
+
 
     /*
      * (non-Javadoc)
@@ -360,5 +330,4 @@ public final class PETSessionBuilder extends SessionBuilder {
 	    psb.run();
 	}
     }
-
 }
