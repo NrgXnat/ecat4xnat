@@ -50,7 +50,6 @@ import org.nrg.ecat.Variable;
 /**
  * Builds a petSessionData document from a set of ECAT files
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
- *
  */
 public final class PETSessionBuilder extends SessionBuilder {
     private static final Set<Variable> requiredVars = new HashSet<Variable>();
@@ -90,8 +89,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 
 
     @SuppressWarnings("unchecked")
-    @Override
-    protected XnatImagesessiondataBean build() throws IOException,MultipleSessionException {
+    public XnatImagesessiondataBean call() throws IOException,MultipleSessionException {
 	final List<MatrixDataFile> files = es.getFiles();
 	if (files.isEmpty()) {
 	    logger.warn("no ECAT files found in " + es.getRoot());
