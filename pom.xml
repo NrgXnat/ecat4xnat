@@ -29,7 +29,7 @@
   <groupId>org.nrg</groupId>
   <artifactId>ecat4xnat</artifactId>
   <packaging>jar</packaging>
-  <version>1.4</version>
+  <version>1.4.1-SNAPSHOT</version>
   <name>ECAT for XNAT</name>
   <url>http://nrg.wustl.edu</url>
   <dependencies>
@@ -52,12 +52,17 @@
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>ExtAttr</artifactId>
-      <version>1.5</version>
+      <version>1.5.1-SNAPSHOT</version>
     </dependency>
     <dependency>
     	<groupId>org.nrg</groupId>
     	<artifactId>SessionBuilders</artifactId>
-    	<version>xnat-1.4</version>
+    	<version>1.4.1-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+    	<groupId>org.slf4j</groupId>
+    	<artifactId>slf4j-api</artifactId>
+    	<version>1.5.10</version>
     </dependency>
   </dependencies>
 </project>

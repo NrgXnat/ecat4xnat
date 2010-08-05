@@ -18,10 +18,6 @@ import java.util.HashSet;
 
 import java.text.SimpleDateFormat;
 
-import org.apache.log4j.BasicConfigurator;
-import org.apache.log4j.Level;
-import org.apache.log4j.Logger;
-
 import org.nrg.attr.ExtAttrDef;
 import org.nrg.attr.Utils;
 import org.nrg.attr.ConversionFailureException;
@@ -46,15 +42,17 @@ import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.Header;
 import org.nrg.ecat.FileSet;
 import org.nrg.ecat.Variable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Builds a petSessionData document from a set of ECAT files
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public final class PETSessionBuilder extends SessionBuilder {
 	private static final Set<Variable> requiredVars = new HashSet<Variable>();
 
-	private final Logger logger = Logger.getLogger(PETSessionBuilder.class);
+	private final Logger logger = LoggerFactory.getLogger(PETSessionBuilder.class);
 	private final MicroLogFactory logWriterFactory;
 
 	private final FileSet es;
@@ -89,7 +87,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 
 
 	@SuppressWarnings("unchecked")
-	public XnatImagesessiondataBean call() throws IOException,MultipleSessionException {
+	public XnatImagesessiondataBean call() throws IOException,NoUniqueSessionException {
 		final List<MatrixDataFile> files = es.getFiles();
 		if (files.isEmpty()) {
 			logger.warn("no ECAT files found in " + es.getRoot());
@@ -122,7 +120,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 				if (cause instanceof NoUniqueValueException) {
 					final NoUniqueValueException nuve = (NoUniqueValueException)cause;
 					if ("ID".equals(nuve.getAttribute())) {
-						throw new MultipleSessionException(nuve.getValues());
+						throw new NoUniqueSessionException(nuve.getValues());
 					}
 				} else {
 					report("session", me.getKey(), me.getValue(), sessionLog);
@@ -268,7 +266,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 				log.log(sb.toString());
 			}
 		} catch (IOException e1) {
-			Logger.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
+			LoggerFactory.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
 		}
 	}
 
@@ -318,9 +316,6 @@ public final class PETSessionBuilder extends SessionBuilder {
 	 * @param args roots (directory pathnames) for which XML should be written
 	 */
 	public static void main(String[] args) throws IOException {
-		BasicConfigurator.configure();
-		Logger.getLogger("org.nrg").setLevel(Level.DEBUG);
-
 		for (int i = 0; i < args.length; i+=2) {
 			final File f = new File(args[i]);
 			final File out = new File(args[i] + ".xml");

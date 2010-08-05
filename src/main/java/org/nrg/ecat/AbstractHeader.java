@@ -14,14 +14,15 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 abstract class AbstractHeader implements Header {
-	private final Logger logger = Logger.getLogger(AbstractHeader.class);
+	private final Logger logger = LoggerFactory.getLogger(AbstractHeader.class);
 	private final Header.Type type;
 	private final SortedMap<Variable,Object> values;
 

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006-2009 Washington University
+ * Copyright (c) 2006-2010 Washington University
  */
 package org.nrg.ecat;
 
@@ -18,12 +18,12 @@ import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
-import org.apache.log4j.BasicConfigurator;
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public final class FileSet implements Iterable<MatrixDataFile> {
@@ -31,7 +31,7 @@ public final class FileSet implements Iterable<MatrixDataFile> {
 	private static final int ECAT_MAGIC_OFFSET = 0;
 	private static final int ECAT_MAGIC_SIZE = 14;
 
-	private final Logger logger = Logger.getLogger(FileSet.class);
+	private final Logger logger = LoggerFactory.getLogger(FileSet.class);
 
 	private final SortedSet<MatrixDataFile> files = new TreeSet<MatrixDataFile>();
 
@@ -73,7 +73,7 @@ public final class FileSet implements Iterable<MatrixDataFile> {
 	public List<MatrixDataFile> getFiles() {
 		return new ArrayList<MatrixDataFile>(files);
 	}
-	
+
 	private String buildDesc(final File...fs) {
 		final StringBuilder sb = new StringBuilder("ECAT session");
 		if (fs.length > 1) {
@@ -136,10 +136,8 @@ public final class FileSet implements Iterable<MatrixDataFile> {
 
 
 	public static void main(final String[] args) {
-		BasicConfigurator.configure();
-
 		final List<Variable> vars = new LinkedList<Variable>();
-		
+
 		// These are nice for display
 		vars.add(Variable.ORIGINAL_FILE_NAME);
 		vars.add(Variable.FRAME_START_TIME);

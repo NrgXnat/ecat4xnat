@@ -21,8 +21,6 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Queue;
 
-import org.apache.log4j.BasicConfigurator;
-
 
 /**
  * Representation of a single ECAT matrix data file
@@ -154,7 +152,6 @@ public class MatrixDataFile implements Comparable<MatrixDataFile> {
 
 
 	public static void main(final String[] args) throws IOException {
-		BasicConfigurator.configure();
 		System.out.println(XML_HEADER);
 		for (final String arg : args) {
 			final MatrixDataFile ef = new MatrixDataFile(new File(arg), Variable.getVars());
