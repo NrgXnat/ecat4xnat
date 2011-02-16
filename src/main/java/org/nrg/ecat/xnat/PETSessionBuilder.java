@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006-2010 Washington University
+ * Copyright (c) 2006-2011 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -50,277 +50,280 @@ import org.slf4j.LoggerFactory;
  * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public final class PETSessionBuilder extends SessionBuilder {
-	private static final Set<Variable> requiredVars = new HashSet<Variable>();
+    private static final Set<Variable> requiredVars = new HashSet<Variable>();
 
-	private final Logger logger = LoggerFactory.getLogger(PETSessionBuilder.class);
-	private final MicroLogFactory logWriterFactory;
+    private final Logger logger = LoggerFactory.getLogger(PETSessionBuilder.class);
+    private final MicroLogFactory logWriterFactory;
 
-	private final FileSet es;
+    private final FileSet es;
 
-	public PETSessionBuilder(final FileSet es, final Writer writer, final String project) {
-		super(es.getRoot().getPath(), writer);
-		this.es = es;
-		this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
-	}
+    public PETSessionBuilder(final FileSet es, final Writer writer, final String project) {
+        super(es.getRoot(), es.getRoot().getPath(), writer);
+        this.es = es;
+        this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
+    }
 
-	/**
-	 * @param ecatdir Directory containing ECAT files
-	 * @param writer Where the session XML will be written
-	 * @param project Name of the project
-	 */
-	public PETSessionBuilder(final File ecatdir, final Writer writer, final String project) {
-		this(new FileSet(ecatdir, getRequiredECATVars()), writer, project);
-	}
-
-
-	public static Set<Variable> getRequiredECATVars() {
-		if (requiredVars.isEmpty()) {
-			requiredVars.addAll(PETSessionAttributes.get().getNativeAttrs());
-			requiredVars.addAll(PETScanAttributes.get().getNativeAttrs());
-			requiredVars.addAll(ImageResourceAttributes.get().getNativeAttrs());
-			requiredVars.addAll(FrameAttributes.get().getNativeAttrs());
-			requiredVars.add(Variable.ACQUISITION_TYPE);
-			requiredVars.add(Variable.DOSE_START_TIME);	// we use this explicitly
-		}
-		return requiredVars;
-	}
+    /**
+     * @param ecatdir Directory containing ECAT files
+     * @param writer Where the session XML will be written
+     * @param project Name of the project
+     */
+    public PETSessionBuilder(final File ecatdir, final Writer writer, final String project) {
+        this(new FileSet(ecatdir, getRequiredECATVars()), writer, project);
+    }
 
 
-	@SuppressWarnings("unchecked")
-	public XnatImagesessiondataBean call() throws IOException,NoUniqueSessionException {
-		final List<MatrixDataFile> files = es.getFiles();
-		if (files.isEmpty()) {
-			logger.warn("no ECAT files found in " + es.getRoot());
-			return null;
-		}
-
-		final Date studyDate = files.get(0).getScanStartTime();
-
-		final Map<Variable.AcquisitionType,Date> doseStartTimes = new HashMap<Variable.AcquisitionType,Date>();
-
-		// Extract dose start times for each acquisition type.
-		for (final MatrixDataFile ef : files) {
-			final Variable.AcquisitionType type = ef.getAcquisitionType();
-			if (doseStartTimes.containsKey(type)) {
-				logger.warn("Multiple dose start times for acquisition type " + type);
-			} else {
-				doseStartTimes.put(type, ef.getDoseStartTime());
-			}
-		}
+    public static Set<Variable> getRequiredECATVars() {
+        if (requiredVars.isEmpty()) {
+            requiredVars.addAll(PETSessionAttributes.get().getNativeAttrs());
+            requiredVars.addAll(PETScanAttributes.get().getNativeAttrs());
+            requiredVars.addAll(ImageResourceAttributes.get().getNativeAttrs());
+            requiredVars.addAll(FrameAttributes.get().getNativeAttrs());
+            requiredVars.add(Variable.ACQUISITION_TYPE);
+            requiredVars.add(Variable.DOSE_START_TIME);	// we use this explicitly
+        }
+        return requiredVars;
+    }
 
 
-		final MicroLog sessionLog = logWriterFactory.getLog("ecattoxnat.log");
-		try {
-			final AttrAdapter sessionAttrs = new AttrAdapter(es);
-			sessionAttrs.add(PETSessionAttributes.get());
-			final Map<ExtAttrDef<Variable,Object>,Exception> failures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
-			final List<ExtAttrValue> sessionValues = getValues(sessionAttrs, failures);
-			for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
-				final Exception cause = me.getValue();
-				if (cause instanceof NoUniqueValueException) {
-					final NoUniqueValueException nuve = (NoUniqueValueException)cause;
-					if ("ID".equals(nuve.getAttribute())) {
-						throw new NoUniqueSessionException(nuve.getValues());
-					}
-				} else {
-					report("session", me.getKey(), me.getValue(), sessionLog);
-				}
-			}
+    @SuppressWarnings("unchecked")
+    public XnatImagesessiondataBean call() throws IOException,NoUniqueSessionException {
+        final List<MatrixDataFile> files = es.getFiles();
+        if (files.isEmpty()) {
+            logger.warn("no ECAT files found in " + es.getRoot());
+            return null;
+        }
 
-			/*
-			 * Some attributes need extra processing:
-			 * Some are not directly derived from ECAT variables,
-			 * while others are attributes of the PETSessionData rather than elements.
-			 * I use XnatAttrDef.Empty attributes, rather than just adding the elements separately,
-			 * so we can specify the element order in the same place we defined them.
-			 */
-			final XnatPetsessiondataBean session = new XnatPetsessiondataBean();
-			for (final ExtAttrValue val : setValues(session, sessionValues, "prearchivePath", "date", "time", "tracer")) {
-				final String name = val.getName();
-				if ("prearchivePath".equals(name)) {
-					session.setPrearchivepath(es.getRoot().getCanonicalPath());
-				} else if ("date".equals(name)) {
-					session.setDate(studyDate);
-				} else if ("time".equals(name)) {
-					final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-					session.setTime(timef.format(studyDate));
-				} else if ("tracer".equals(name)) {
-					if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION))
-						session.setTracer_starttime(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION));
-					if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION))
-						session.setTracer_transmissionsStarttime(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION));
-				}
-			}
+        final Date studyDate = files.get(0).getScanStartTime();
 
-			int scani = 0;
-			for (final MatrixDataFile ef : files) {
-				scani++;
-				final AttrAdapter scanAttrs = new AttrAdapter(ef);
+        final Map<Variable.AcquisitionType,Date> doseStartTimes = new HashMap<Variable.AcquisitionType,Date>();
 
-				scanAttrs.add(PETScanAttributes.get());
-
-				final XnatPetscandataBean scan = new XnatPetscandataBean();
-
-				final Map<ExtAttrDef<Variable,Object>,Exception> scanFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
-				final MicroLog scanLog = new SubMicroLog(sessionLog);
-				try {
-					final List<ExtAttrValue> scanValues = getValues(scanAttrs, scanFailures);
-					reportAll("scan " + scani, scanFailures, sessionLog);
-
-					// As with the session, some attributes need a little extra handling.
-					for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames")) {
-						final String name = val.getName();
-						if ("ID".equals(name)) {
-							scan.setId(String.valueOf(scani));
-						} else if ("frames".equals(name)) {
-
-							// frames is hierarchical and requires all sorts of special processing.
-							//             final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
-							int framei = 0;
-							for (final Header framev : ef.getSubheaders()) {
-								final XnatPetscandataFrameBean frame = new XnatPetscandataFrameBean();
-								frame.setNumber(val.getText());
-
-								final AttrAdapter frameAttrs = new AttrAdapter(framev, FrameAttributes.get());
-
-								final Map<ExtAttrDef<Variable,Object>,Exception> frameFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
-								final List<ExtAttrValue> frameValues = getValues(frameAttrs, frameFailures);
-								reportAll("scan " + scani + " frame " + framei, frameFailures, sessionLog);
-
-								framei++;
-
-								for (final ExtAttrValue frameVal : setValues(frame, frameValues, "number", "starttime", "length")) {
-									final String aname = frameVal.getName();
-									if ("number".equals(aname)) {
-										frame.setNumber(framei);
-									} else {
-										// Time variables need conversion from ms to s
-										try {
-											final double t = Double.valueOf(frameVal.getText())/1000;
-											if ("starttime".equals(aname)) {
-												frame.setStarttime(t);
-											} else if ("length".equals(aname)) {
-												frame.setLength(t);
-											} else {
-												throw new RuntimeException("unknown frame field: " + aname);
-											}
-										} catch (NumberFormatException e) {
-											throw new RuntimeException("invalid value for " + aname, e);
-										}
-									}
-								}
-
-								scan.addParameters_frames_frame(frame);
-							}
-						}
-					}
+        // Extract dose start times for each acquisition type.
+        for (final MatrixDataFile ef : files) {
+            final Variable.AcquisitionType type = ef.getAcquisitionType();
+            if (doseStartTimes.containsKey(type)) {
+                logger.warn("Multiple dose start times for acquisition type " + type);
+            } else {
+                doseStartTimes.put(type, ef.getDoseStartTime());
+            }
+        }
 
 
-					final AttrAdapter imageAttrs = new AttrAdapter(ef);
-					imageAttrs.add(ImageResourceAttributes.get());
+        final MicroLog sessionLog = logWriterFactory.getLog("ecattoxnat.log");
+        try {
+            final AttrAdapter sessionAttrs = new AttrAdapter(es);
+            sessionAttrs.add(PETSessionAttributes.get());
+            final Map<ExtAttrDef<Variable,Object>,Exception> failures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+            final List<ExtAttrValue> sessionValues = getValues(sessionAttrs, failures);
+            for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
+                final Exception cause = me.getValue();
+                if (cause instanceof NoUniqueValueException) {
+                    final NoUniqueValueException nuve = (NoUniqueValueException)cause;
+                    if ("ID".equals(nuve.getAttribute())) {
+                        throw new NoUniqueSessionException(nuve.getValues());
+                    }
+                } else {
+                    report("session", me.getKey(), me.getValue(), sessionLog);
+                }
+            }
 
-					final Map<ExtAttrDef<Variable,Object>,Exception> imageFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
-					List<ExtAttrValue> imageValues = getValues(imageAttrs, imageFailures);
-					reportAll("scan " + scani + " image", imageFailures, sessionLog);
+            /*
+             * Some attributes need extra processing:
+             * Some are not directly derived from ECAT variables,
+             * while others are attributes of the PETSessionData rather than elements.
+             * I use XnatAttrDef.Empty attributes, rather than just adding the elements separately,
+             * so we can specify the element order in the same place we defined them.
+             */
+            final XnatPetsessiondataBean session = new XnatPetsessiondataBean();
+            for (final ExtAttrValue val : setValues(session, sessionValues, "prearchivePath", "date", "time", "tracer")) {
+                final String name = val.getName();
+                if ("prearchivePath".equals(name)) {
+                    setPrearchivePath(session);
+                } else if ("date".equals(name)) {
+                    session.setDate(studyDate);
+                } else if ("time".equals(name)) {
+                    final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+                    session.setTime(timef.format(studyDate));
+                } else if ("tracer".equals(name)) {
+                    if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION))
+                        session.setTracer_starttime(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION));
+                    if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION))
+                        session.setTracer_transmissionsStarttime(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION));
+                }
+            }
 
-					final XnatImageresourceBean imageResource = new XnatImageresourceBean();
-					for (final ExtAttrValue val : setValues(imageResource, imageValues, "URI")) {
-						assert "URI".equals(val.getName());
-						try {
-							imageResource.setUri(Utils.getRelativeURI(es.getRoot(), ef.getFile()));
-						} catch (NotRootDir e) {
-							logger.error("Data file " + ef.getFile() + " not contained in " + es.getRoot().getPath());
-						}
-					}
-					scan.addFile(imageResource);
+            int scani = 0;
+            for (final MatrixDataFile ef : files) {
+                scani++;
+                final AttrAdapter scanAttrs = new AttrAdapter(ef);
 
-					session.addScans_scan(scan);
-				} finally {
-					if (scanLog.hasMessages()) {
-						scan.setEcatvalidation("errors occurred in processing; see " + sessionLog);
-						logger.info("Errors occurred in processing " + es + "; see " + sessionLog);
-						scanLog.close();
-					}
-				}
-			}
-			return session;
-		} finally {
-			sessionLog.close();
-		}
-	}
+                scanAttrs.add(PETScanAttributes.get());
+
+                final XnatPetscandataBean scan = new XnatPetscandataBean();
+
+                final Map<ExtAttrDef<Variable,Object>,Exception> scanFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                final MicroLog scanLog = new SubMicroLog(sessionLog);
+                try {
+                    final List<ExtAttrValue> scanValues = getValues(scanAttrs, scanFailures);
+                    reportAll("scan " + scani, scanFailures, sessionLog);
+
+                    // As with the session, some attributes need a little extra handling.
+                    for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames")) {
+                        final String name = val.getName();
+                        if ("ID".equals(name)) {
+                            scan.setId(String.valueOf(scani));
+                        } else if ("frames".equals(name)) {
+
+                            // frames is hierarchical and requires all sorts of special processing.
+                            //             final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
+                            int framei = 0;
+                            for (final Header framev : ef.getSubheaders()) {
+                                final XnatPetscandataFrameBean frame = new XnatPetscandataFrameBean();
+                                frame.setNumber(val.getText());
+
+                                final AttrAdapter frameAttrs = new AttrAdapter(framev, FrameAttributes.get());
+
+                                final Map<ExtAttrDef<Variable,Object>,Exception> frameFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                                final List<ExtAttrValue> frameValues = getValues(frameAttrs, frameFailures);
+                                reportAll("scan " + scani + " frame " + framei, frameFailures, sessionLog);
+
+                                framei++;
+
+                                for (final ExtAttrValue frameVal : setValues(frame, frameValues, "number", "starttime", "length")) {
+                                    final String aname = frameVal.getName();
+                                    if ("number".equals(aname)) {
+                                        frame.setNumber(framei);
+                                    } else {
+                                        // Time variables need conversion from ms to s
+                                        try {
+                                            final double t = Double.valueOf(frameVal.getText())/1000;
+                                            if ("starttime".equals(aname)) {
+                                                frame.setStarttime(t);
+                                            } else if ("length".equals(aname)) {
+                                                frame.setLength(t);
+                                            } else {
+                                                throw new RuntimeException("unknown frame field: " + aname);
+                                            }
+                                        } catch (NumberFormatException e) {
+                                            throw new RuntimeException("invalid value for " + aname, e);
+                                        }
+                                    }
+                                }
+
+                                scan.addParameters_frames_frame(frame);
+                            }
+                        }
+                    }
+
+                    final AttrAdapter imageAttrs = new AttrAdapter(ef);
+                    imageAttrs.add(ImageResourceAttributes.get());
+
+                    final Map<ExtAttrDef<Variable,Object>,Exception> imageFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                    List<ExtAttrValue> imageValues = getValues(imageAttrs, imageFailures);
+                    reportAll("scan " + scani + " image", imageFailures, sessionLog);
+
+                    final XnatImageresourceBean imageResource = new XnatImageresourceBean();
+                    for (final ExtAttrValue val : setValues(imageResource, imageValues, "URI")) {
+                        assert "URI".equals(val.getName());
+                        try {
+                            if (useRelativePaths()) {
+                                imageResource.setUri(Utils.getRelativeURI(es.getRoot(), ef.getFile()));
+                            } else {
+                                imageResource.setUri(ef.getFile().getCanonicalPath());
+                            }
+                        } catch (NotRootDir e) {
+                            logger.error("Data file " + ef.getFile() + " not contained in " + es.getRoot().getPath());
+                        }
+                    }
+                    scan.addFile(imageResource);
+
+                    session.addScans_scan(scan);
+                } finally {
+                    if (scanLog.hasMessages()) {
+                        scan.setEcatvalidation("errors occurred in processing; see " + sessionLog);
+                        logger.info("Errors occurred in processing " + es + "; see " + sessionLog);
+                        scanLog.close();
+                    }
+                }
+            }
+            return session;
+        } finally {
+            sessionLog.close();
+        }
+    }
 
 
-	private static StringBuilder startReport(final Object context, final Object subject) {
-		return new StringBuilder(context.toString()).append(" attribute ").append(subject);
-	}
+    private static StringBuilder startReport(final Object context, final Object subject) {
+        return new StringBuilder(context.toString()).append(" attribute ").append(subject);
+    }
 
-	private static void report(final Object context, final Object subject, final Exception e, final MicroLog log) {
-		try {
-			if (e instanceof ConversionFailureException) {
-				report(context, subject, (ConversionFailureException)e, log);
-			} else if (e instanceof NoUniqueValueException) {
-				report(context, subject, (NoUniqueValueException)e, log);
-			} else {
-				final StringBuilder sb = startReport(context, subject);
-				sb.append(" could not be resolved :").append(e);
-				log.log(sb.toString());
-			}
-		} catch (IOException e1) {
-			LoggerFactory.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
-		}
-	}
+    private static void report(final Object context, final Object subject, final Exception e, final MicroLog log) {
+        try {
+            if (e instanceof ConversionFailureException) {
+                report(context, subject, (ConversionFailureException)e, log);
+            } else if (e instanceof NoUniqueValueException) {
+                report(context, subject, (NoUniqueValueException)e, log);
+            } else {
+                final StringBuilder sb = startReport(context, subject);
+                sb.append(" could not be resolved :").append(e);
+                log.log(sb.toString());
+            }
+        } catch (IOException e1) {
+            LoggerFactory.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
+        }
+    }
 
-	private static void report(final Object context, final Object subject,
-			final ConversionFailureException e, final MicroLog log) throws IOException {
-		final StringBuilder sb = startReport(context, subject);
-		sb.append(": ECAT attribute ").append(e.getAttr());
-		sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
-		sb.append(Arrays.toString(e.getExtAttrs()));
-		log.log(sb.toString());
-	}
+    private static void report(final Object context, final Object subject,
+            final ConversionFailureException e, final MicroLog log) throws IOException {
+        final StringBuilder sb = startReport(context, subject);
+        sb.append(": ECAT attribute ").append(e.getAttr());
+        sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
+        sb.append(Arrays.toString(e.getExtAttrs()));
+        log.log(sb.toString());
+    }
 
-	private static void report(final Object context, final Object subject,
-			final NoUniqueValueException e, final MicroLog log) throws IOException {
-		final StringBuilder sb = startReport(context, subject);
-		if (0 == e.getValues().length) {
-			sb.append(" has no value");
-		} else {
-			sb.append(" has multiple values: ").append(Arrays.toString(e.getValues()));
-		}
-		log.log(sb.toString());
-	}
+    private static void report(final Object context, final Object subject,
+            final NoUniqueValueException e, final MicroLog log) throws IOException {
+        final StringBuilder sb = startReport(context, subject);
+        if (0 == e.getValues().length) {
+            sb.append(" has no value");
+        } else {
+            sb.append(" has multiple values: ").append(Arrays.toString(e.getValues()));
+        }
+        log.log(sb.toString());
+    }
 
-	private static void reportAll(final Object context,
-			final Map<ExtAttrDef<Variable,Object>,Exception> failures,
-			final MicroLog log) {
-		for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
-			report(context, me.getKey(), me.getValue(), log);
-		}
-	}
-
-
+    private static void reportAll(final Object context,
+            final Map<ExtAttrDef<Variable,Object>,Exception> failures,
+            final MicroLog log) {
+        for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
+            report(context, me.getKey(), me.getValue(), log);
+        }
+    }
 
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.session.SessionBuilder#getSessionInfo()
-	 */
-	public final String getSessionInfo() {
-		final int n = es.getFiles().size();
-		final StringBuilder sb = new StringBuilder();
-		sb.append(n).append(" scans in ").append(n).append(" files");
-		return sb.toString();
-	}
 
-	/**
-	 * @param args roots (directory pathnames) for which XML should be written
-	 */
-	public static void main(String[] args) throws IOException {
-		for (int i = 0; i < args.length; i+=2) {
-			final File f = new File(args[i]);
-			final File out = new File(args[i] + ".xml");
-			final SessionBuilder psb = new PETSessionBuilder(f, new FileWriter(out), args[i+1]);
-			psb.run();
-		}
-	}
+
+    /*
+     * (non-Javadoc)
+     * @see org.nrg.session.SessionBuilder#getSessionInfo()
+     */
+    public final String getSessionInfo() {
+        final int n = es.getFiles().size();
+        final StringBuilder sb = new StringBuilder();
+        sb.append(n).append(" scans in ").append(n).append(" files");
+        return sb.toString();
+    }
+
+    /**
+     * @param args roots (directory pathnames) for which XML should be written
+     */
+    public static void main(String[] args) throws IOException {
+        for (int i = 0; i < args.length; i+=2) {
+            final File f = new File(args[i]);
+            final File out = new File(args[i] + ".xml");
+            final SessionBuilder psb = new PETSessionBuilder(f, new FileWriter(out), args[i+1]);
+            psb.run();
+        }
+    }
 }
