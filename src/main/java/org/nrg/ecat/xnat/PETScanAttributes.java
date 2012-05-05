@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006,2007,2011 Washington University
+ * Copyright (c) 2006,2007,2011,2012 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -36,9 +36,9 @@ final class PETScanAttributes {
 				return types[vals.containsKey(v) ? (Short)vals.get(v) : 0];
 			}
 		});
+		s.add(new XnatAttrDef.Time("startTime", SCAN_START_TIME));
 
 		s.add("parameters/orientation", PATIENT_ORIENTATION);
-		s.add(new XnatAttrDef.Time("parameters/scanTime", SCAN_START_TIME));
 		s.add("parameters/originalFileName", ORIGINAL_FILE_NAME);
 		s.add("parameters/systemType", SYSTEM_TYPE);
 		s.add("parameters/fileType", FILE_TYPE);
