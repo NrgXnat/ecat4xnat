@@ -1,118 +1,175 @@
 /**
- * $Id: XnatAttrDef.java,v 1.2.6.1 2007/11/06 18:31:39 karchie Exp $
- * Copyright (c) 2006,2007 Washington University
+ * Copyright (c) 2006,2007,2012 Washington University
  */
 package org.nrg.ecat.xnat;
 
 import java.lang.reflect.Array;
 import java.text.SimpleDateFormat;
 import java.util.Map;
+import java.util.Set;
 
+import org.nrg.attr.AbstractExtAttrDef;
+import org.nrg.attr.AttributesOnlyAttrDef;
+import org.nrg.attr.ConstantAttrDef;
+import org.nrg.attr.EvaluableAttrDef;
 import org.nrg.attr.ExtAttrDef;
-import org.nrg.attr.ConversionFailureException;
+import org.nrg.attr.ExtAttrException;
+import org.nrg.attr.ExtAttrValue;
+import org.nrg.attr.NoUniqueValueException;
+import org.nrg.attr.SingleValueTextAttr;
 import org.nrg.ecat.Variable;
 
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
-public abstract interface XnatAttrDef extends ExtAttrDef<Variable,Object> {
-  public static abstract class Abstract extends ExtAttrDef.Abstract<Variable,Object> implements XnatAttrDef {
-    public Abstract(final String name, final Variable...attrs) {
-      super(name,attrs);
+public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
+    public static abstract class Abstract<V,A> extends AbstractExtAttrDef<Variable,V,A> implements XnatAttrDef {
+        public Abstract(final String name, final Variable...attrs) {
+            super(name,attrs);
+        }
     }
-  }
-  
-  public static class Constant extends ExtAttrDef.Constant<Variable,Object> implements XnatAttrDef {
-    public Constant(final String name, final String value) {
-      super(name, value);
-    }
-  }
-  
-  public static class Empty extends ExtAttrDef.Empty<Variable,Object> implements XnatAttrDef {
-    public Empty(final String name) { super(name); }
-  }
-  
-  public static class Text extends ExtAttrDef.Text<Variable,Object> implements XnatAttrDef {
-    public Text(final String name, final Variable var, final String format) {
-      super(name, var, format);
-    }
-    
-    public Text(final String name, final Variable var) { super(name, var); }
-  }
-   
-  public static class Word extends ExtAttrDef.Text<Variable,Object> implements XnatAttrDef {
-      public Word(final String name, final Variable var, final String format) {
-	  super(name, var, format);
-      }
-      
-      public Word(final String name, final Variable var) { super(name, var); }
-      
-      @Override
-      public String convertText(final Map<Variable,Object> vals) throws ConversionFailureException {
-	  final String s = super.convertText(vals);
-	  return null == s ? null : s.replaceAll("\\W", "_");
-      }
-  }
-  
-  public static class ArrayElement extends Abstract {
-    final int i;
-    public ArrayElement(final String name, final Variable var, final int i) {
-      super(name, var);
-      this.i = i;
-    }
-    
-    @Override
-    public String convertText(final Map<Variable,Object> vals) throws ConversionFailureException {
-      assert getAttrs().size() == 1 : "Array element attribute must derive from exactly one variable";
-      final Variable v = getAttrs().get(0);
-      if (!vals.containsKey(v))
-        throw new ConversionFailureException(getName(), null, "null");
 
-      return Array.get(vals.get(v), i).toString();
-    }
-  }
-  
-  public static class Date extends Abstract {
-    private static final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
-    
-    @Override
-    public String convertText(final Map<Variable,Object> vals) throws ConversionFailureException {
-      assert getAttrs().size() == 1 : "Date attributes must derive from exactly one variable";
-      final Variable v = getAttrs().get(0);
-      if (!vals.containsKey(v))
-        throw new ConversionFailureException(getName(), null, "null");
+    public static class ArrayElement extends Abstract<Object,String> {
+        final Variable v;
+        final int i;
+        public ArrayElement(final String name, final Variable var, final int i) {
+            super(name, var);
+            this.v = var;
+            this.i = i;
+        }
 
-      return format.format(vals.get(v));
+        /*
+         * (non-Javadoc)
+         * @see org.nrg.attr.EvaluableAttrDef#apply(java.lang.Object)
+         */
+        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+            return applyString(a);
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see org.nrg.attr.EvaluableAttrDef#foldl(java.lang.Object, java.util.Map)
+         */
+        public String foldl(final String a, final Map<? extends Variable, ? extends Object> m)
+                throws ExtAttrException {
+            final Object va = m.get(v);
+            if (null == va) {
+                throw new NoUniqueValueException(this.getName());
+            }
+            final Object o = Array.get(va, i);
+            if (null == o) {
+                throw new NoUniqueValueException(this.getName());
+            }
+            final String s = o.toString();
+            if (null == a) {
+                return s;
+            } else if (!a.equals(s)) {
+                throw new NoUniqueValueException(this.getName(), new String[]{a, s});
+            } else {
+                return a;
+            }
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see org.nrg.attr.Foldable#start()
+         */
+        public String start() { return null; }
+    }
+
+    public static class AttributesOnly extends AttributesOnlyAttrDef<Variable,Object> implements XnatAttrDef {
+        public AttributesOnly(final String name, final Map<String,Variable> attrdefs) {
+            super(name, attrdefs, false);
+        }
+
+        public AttributesOnly(final String name, final String[] attrs, final Variable[] nattrs) {
+            super(name, attrs, nattrs, false);
+        }
+    }
+
+    public static class Constant extends ConstantAttrDef<Variable> implements XnatAttrDef {
+        public Constant(final String name, final String value) {
+            super(name, value);
+        }
+    }
+
+    public static class Date extends DateBasedAttrDef {
+        private static final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
+
+        public Date(final String name, final Variable var) {
+            super(name, var);
+        }
+
+        public Iterable<ExtAttrValue> apply(java.util.Date a) throws ExtAttrException {
+            return applyString(format.format(a));
+        }
+    }
+
+    public static abstract class DateBasedAttrDef extends Abstract<java.util.Date,java.util.Date> {
+        private final Variable var;
+        
+        protected DateBasedAttrDef(final String name, final Variable var) {
+            super(name, var);
+            this.var = var;
+        }
+        
+        public java.util.Date foldl(java.util.Date a, final Map<? extends Variable,? extends java.util.Date> m)
+        throws ExtAttrException {
+            final java.util.Date v = m.get(var);
+            if (null == a) {
+                return v;
+            } else if (!a.equals(v)) {
+                throw new NoUniqueValueException(getName(), new String[]{a.toString(), v.toString()});
+            } else {
+                return a;
+            }
+        }
+        
+        public java.util.Date start() { return null; }
+    }
+
+    public static class Empty extends ConstantAttrDef<Variable> implements XnatAttrDef {
+        public Empty(final String name) { super(name, null); }
     }
     
-    public Date(final String name, final Variable var) { super(name, var); }
-  }
-  
-  public static class Time extends Abstract {
-    private static final SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss");
-    
-    @Override
-    public String convertText(final Map<Variable,Object> vals) throws ConversionFailureException {
-      assert getAttrs().size() == 1 : "Time attributes must derive from exactly one variable";
-      final Variable v = getAttrs().get(0);
-      if (!vals.containsKey(v))
-        throw new ConversionFailureException(getName(), null, "null");
-      
-      return format.format(vals.get(v));
+    public static class Text extends SingleValueTextAttr<Variable> implements XnatAttrDef {
+        public Text(final String name, final Variable var) { super(name, var); }
+
+        public Text(final String name, final Variable var, final String format) {
+            super(name, var, false, format);
+        }
     }
-    
-    public Time(final String name, final Variable var) { super(name, var); }
-  }
-  
-  public static class AttributesOnly extends ExtAttrDef.AttributesOnly<Variable,Object> implements XnatAttrDef {
-    public AttributesOnly(final String name, final Map<String,Variable> attrdefs) {
-      super(name, attrdefs);
+
+    public static class Time extends DateBasedAttrDef {
+        private static final SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss");
+
+        public Time(final String name, final Variable var) { super(name, var); }
+        
+        public Iterable<ExtAttrValue> apply(java.util.Date a) throws ExtAttrException {
+            return applyString(format.format(a));
+        }
     }
-    
-    public AttributesOnly(final String name, final String[] attrs, final Variable[] nattrs) {
-      super(name, attrs, nattrs);
+
+    public static class Word implements XnatAttrDef {
+        private final EvaluableAttrDef<Variable,?,String> delegate;
+        public Word(final String name, final Variable var) {
+            delegate = new SingleValueTextAttr<Variable>(name, var);
+        }
+
+        public Word(final String name, final Variable var, final String format) {
+            delegate = new SingleValueTextAttr<Variable>(name, var, false, format);
+        }
+
+        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+            return delegate.apply(a.replaceAll("\\W", "_"));
+        }
+
+        public Set<Variable> getAttrs() { return delegate.getAttrs(); }
+
+        public String getName() { return delegate.getName(); }
+
+        public boolean requires(final Variable attr) { return delegate.requires(attr); }
     }
-  }
 }

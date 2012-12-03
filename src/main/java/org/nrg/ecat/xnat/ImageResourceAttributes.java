@@ -16,7 +16,7 @@ import org.nrg.ecat.Variable;
 final class ImageResourceAttributes {
 	private ImageResourceAttributes() {}  // no instantiation
 
-	static public AttrDefs<Variable,Object> get() { return s; }
+	static public AttrDefs<Variable> get() { return s; }
 
 	static final private AttrDefSet s = new AttrDefSet();
 

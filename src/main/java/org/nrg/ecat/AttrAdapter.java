@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006,2009,2011 Washington University
+ * Copyright (c) 2006,2009,2011,2012 Washington University
  */
 package org.nrg.ecat;
 
@@ -24,8 +24,8 @@ import org.nrg.attr.MutableAttrDefs;
 public final class AttrAdapter extends AbstractAttrAdapter<Variable,Object> {
 	private final Set<SortedMap<Variable,?>> ds;
 
-	private AttrAdapter(AttrDefs<Variable,Object>...attrs) {
-		super(new MutableAttrDefs<Variable,Object>(), attrs);
+	private AttrAdapter(AttrDefs<Variable>...attrs) {
+		super(new MutableAttrDefs<Variable>(), attrs);
 		this.ds = new LinkedHashSet<SortedMap<Variable,?>>();
 	}
 
@@ -34,17 +34,17 @@ public final class AttrAdapter extends AbstractAttrAdapter<Variable,Object> {
 	 * @param header
 	 * @param attrs
 	 */
-	public AttrAdapter(final Header header, final AttrDefs<Variable,Object>...attrs) {
+	public AttrAdapter(final Header header, final AttrDefs<Variable>...attrs) {
 		this(attrs);
 		this.ds.add(header.getValues());
 	}
 
-	public AttrAdapter(final MatrixDataFile f, final AttrDefs<Variable,Object>...attrs) {
+	public AttrAdapter(final MatrixDataFile f, final AttrDefs<Variable>...attrs) {
 		this(attrs);
 		this.ds.addAll(f.getScanValues());
 	}
 
-	public AttrAdapter(final FileSet es, final AttrDefs<Variable,Object>...attrs) {
+	public AttrAdapter(final FileSet es, final AttrDefs<Variable>...attrs) {
 		this(attrs);
 		for (final MatrixDataFile f : es.getFiles()) {
 			this.ds.addAll(f.getScanValues());

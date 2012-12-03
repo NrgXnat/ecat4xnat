@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006,2007,2009,2011 Washington University
+ * Copyright (c) 2006,2007,2009,2011,2012 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -15,7 +15,7 @@ import org.nrg.ecat.AttrDefSet;
 final class PETSessionAttributes {
 	private PETSessionAttributes() {}     // no instantiation
 
-	static public AttrDefs<Variable,Object> get() { return s; }
+	static public AttrDefs<Variable> get() { return s; }
 
 	static final private AttrDefSet s = new AttrDefSet();
 	static {

@@ -6,6 +6,9 @@ package org.nrg.ecat.xnat;
 import java.util.Map;
 
 import org.nrg.attr.AttrDefs;
+import org.nrg.attr.ExtAttrException;
+import org.nrg.attr.ExtAttrValue;
+import org.nrg.attr.NoUniqueValueException;
 import org.nrg.ecat.AttrDefSet;
 import org.nrg.ecat.Variable;
 import static org.nrg.ecat.Variable.*;
@@ -18,23 +21,35 @@ import static org.nrg.ecat.Variable.*;
 final class PETScanAttributes {
 	private PETScanAttributes() {}        // no instantiation
 
-	static public AttrDefs<Variable,Object> get() { return s; }
+	static public AttrDefs<Variable> get() { return s; }
 
 	static final private AttrDefSet s = new AttrDefSet();
 
 	static {
 		s.add("ID");        // incrementing integer, filled in by session builder
-		s.add(new XnatAttrDef.Abstract("type", ACQUISITION_TYPE) {
+		s.add(new XnatAttrDef.Abstract<Short,String>("type", ACQUISITION_TYPE) {
 			final String[] types = {
 					"Undefined", "Blank", "Transmission", "Static emission",
 					"Dynamic emission", "Gated emission", "Transmission rectilinear",
 					"Emission rectilinear"
 			};
-			@Override
-			public String convertText(final Map<Variable,Object> vals) {
-				final Variable v = getAttrs().get(0);
-				return types[vals.containsKey(v) ? (Short)vals.get(v) : 0];
+
+			public String foldl(final String a, final Map<? extends Variable,? extends Short> m) throws ExtAttrException {
+				final String v = types[m.containsKey(ACQUISITION_TYPE) ? m.get(ACQUISITION_TYPE) : 0];
+				if (a == null) {
+				    return v;
+				} else if (!a.equals(v)) {
+				    throw new NoUniqueValueException(getName(), new String[]{a,v});
+				} else {
+				    return a;
+				}
 			}
+
+            public Iterable<ExtAttrValue> apply(String a) throws ExtAttrException {
+                return applyString(a);
+            }
+ 
+            public String start() { return null; }
 		});
 		s.add(new XnatAttrDef.Time("startTime", SCAN_START_TIME));
 

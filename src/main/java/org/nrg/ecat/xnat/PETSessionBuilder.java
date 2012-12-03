@@ -7,41 +7,36 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
-
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Set;
-import java.util.HashSet;
 
-import java.text.SimpleDateFormat;
-
-import org.nrg.attr.ExtAttrDef;
-import org.nrg.attr.Utils;
 import org.nrg.attr.ConversionFailureException;
+import org.nrg.attr.ExtAttrDef;
 import org.nrg.attr.ExtAttrValue;
 import org.nrg.attr.NoUniqueValueException;
+import org.nrg.attr.Utils;
 import org.nrg.attr.Utils.NotRootDir;
-
+import org.nrg.ecat.AttrAdapter;
+import org.nrg.ecat.FileSet;
+import org.nrg.ecat.Header;
+import org.nrg.ecat.MatrixDataFile;
+import org.nrg.ecat.Variable;
 import org.nrg.session.SessionBuilder;
 import org.nrg.ulog.FileMicroLogFactory;
 import org.nrg.ulog.MicroLog;
 import org.nrg.ulog.MicroLogFactory;
 import org.nrg.ulog.SubMicroLog;
-
 import org.nrg.xdat.bean.XnatImageresourceBean;
 import org.nrg.xdat.bean.XnatImagesessiondataBean;
 import org.nrg.xdat.bean.XnatPetscandataBean;
 import org.nrg.xdat.bean.XnatPetscandataFrameBean;
 import org.nrg.xdat.bean.XnatPetsessiondataBean;
-
-import org.nrg.ecat.AttrAdapter;
-import org.nrg.ecat.MatrixDataFile;
-import org.nrg.ecat.Header;
-import org.nrg.ecat.FileSet;
-import org.nrg.ecat.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,27 +46,6 @@ import org.slf4j.LoggerFactory;
  */
 public final class PETSessionBuilder extends SessionBuilder {
     private static final Set<Variable> requiredVars = new HashSet<Variable>();
-
-    private final Logger logger = LoggerFactory.getLogger(PETSessionBuilder.class);
-    private final MicroLogFactory logWriterFactory;
-
-    private final FileSet es;
-
-    public PETSessionBuilder(final FileSet es, final Writer writer, final String project) {
-        super(es.getRoot(), es.getRoot().getPath(), writer);
-        this.es = es;
-        this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
-    }
-
-    /**
-     * @param ecatdir Directory containing ECAT files
-     * @param writer Where the session XML will be written
-     * @param project Name of the project
-     */
-    public PETSessionBuilder(final File ecatdir, final Writer writer, final String project) {
-        this(new FileSet(ecatdir, getRequiredECATVars()), writer, project);
-    }
-
 
     public static Set<Variable> getRequiredECATVars() {
         if (requiredVars.isEmpty()) {
@@ -83,6 +57,89 @@ public final class PETSessionBuilder extends SessionBuilder {
             requiredVars.add(Variable.DOSE_START_TIME);	// we use this explicitly
         }
         return requiredVars;
+    }
+    /**
+     * @param args roots (directory pathnames) for which XML should be written
+     */
+    public static void main(String[] args) throws IOException {
+        for (int i = 0; i < args.length; i+=2) {
+            final File f = new File(args[i]);
+            final File out = new File(args[i] + ".xml");
+            final SessionBuilder psb = new PETSessionBuilder(f, new FileWriter(out), args[i+1]);
+            psb.run();
+        }
+    }
+
+    private static void report(final Object context, final Object subject,
+            final ConversionFailureException e, final MicroLog log) throws IOException {
+        final StringBuilder sb = startReport(context, subject);
+        sb.append(": ECAT attribute ").append(e.getAttr());
+        sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
+        sb.append(Arrays.toString(e.getExtAttrs()));
+        log.log(sb.toString());
+    }
+
+    private static void report(final Object context, final Object subject,
+            final NoUniqueValueException e, final MicroLog log) throws IOException {
+        final StringBuilder sb = startReport(context, subject);
+        if (0 == e.getValues().length) {
+            sb.append(" has no value");
+        } else {
+            sb.append(" has multiple values: ").append(Arrays.toString(e.getValues()));
+        }
+        log.log(sb.toString());
+    }
+
+    private static void report(final Object context, final Object subject, final Throwable e, final MicroLog log) {
+        try {
+            if (e instanceof ConversionFailureException) {
+                report(context, subject, (ConversionFailureException)e, log);
+            } else if (e instanceof NoUniqueValueException) {
+                report(context, subject, (NoUniqueValueException)e, log);
+            } else {
+                final StringBuilder sb = startReport(context, subject);
+                sb.append(" could not be resolved :").append(e);
+                log.log(sb.toString());
+            }
+        } catch (IOException e1) {
+            LoggerFactory.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
+        }
+    }
+
+
+    private static void reportAll(final Object context,
+            final Map<ExtAttrDef<Variable>,Throwable> failures,
+            final MicroLog log) {
+        for (final Map.Entry<ExtAttrDef<Variable>,Throwable> me : failures.entrySet()) {
+            report(context, me.getKey(), me.getValue(), log);
+        }
+    }
+
+
+    private static StringBuilder startReport(final Object context, final Object subject) {
+        return new StringBuilder(context.toString()).append(" attribute ").append(subject);
+    }
+
+
+    private final Logger logger = LoggerFactory.getLogger(PETSessionBuilder.class);
+
+    private final MicroLogFactory logWriterFactory;
+
+    private final FileSet es;
+
+    /**
+     * @param ecatdir Directory containing ECAT files
+     * @param writer Where the session XML will be written
+     * @param project Name of the project
+     */
+    public PETSessionBuilder(final File ecatdir, final Writer writer, final String project) {
+        this(new FileSet(ecatdir, getRequiredECATVars()), writer, project);
+    }
+
+    public PETSessionBuilder(final FileSet es, final Writer writer, final String project) {
+        super(es.getRoot(), es.getRoot().getPath(), writer);
+        this.es = es;
+        this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
     }
 
 
@@ -108,15 +165,14 @@ public final class PETSessionBuilder extends SessionBuilder {
             }
         }
 
-
         final MicroLog sessionLog = logWriterFactory.getLog("ecattoxnat.log");
         try {
             final AttrAdapter sessionAttrs = new AttrAdapter(es);
             sessionAttrs.add(PETSessionAttributes.get());
-            final Map<ExtAttrDef<Variable,Object>,Exception> failures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+            final Map<ExtAttrDef<Variable>,Throwable> failures = new HashMap<ExtAttrDef<Variable>,Throwable>();
             final List<ExtAttrValue> sessionValues = getValues(sessionAttrs, failures);
-            for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
-                final Exception cause = me.getValue();
+            for (final Map.Entry<ExtAttrDef<Variable>,Throwable> me : failures.entrySet()) {
+                final Throwable cause = me.getValue();
                 if (cause instanceof NoUniqueValueException) {
                     final NoUniqueValueException nuve = (NoUniqueValueException)cause;
                     if ("ID".equals(nuve.getAttribute())) {
@@ -161,7 +217,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 
                 final XnatPetscandataBean scan = new XnatPetscandataBean();
 
-                final Map<ExtAttrDef<Variable,Object>,Exception> scanFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                final Map<ExtAttrDef<Variable>,Throwable> scanFailures = new HashMap<ExtAttrDef<Variable>,Throwable>();
                 final MicroLog scanLog = new SubMicroLog(sessionLog);
                 try {
                     final List<ExtAttrValue> scanValues = getValues(scanAttrs, scanFailures);
@@ -183,7 +239,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 
                                 final AttrAdapter frameAttrs = new AttrAdapter(framev, FrameAttributes.get());
 
-                                final Map<ExtAttrDef<Variable,Object>,Exception> frameFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                                final Map<ExtAttrDef<Variable>,Throwable> frameFailures = new HashMap<ExtAttrDef<Variable>,Throwable>();
                                 final List<ExtAttrValue> frameValues = getValues(frameAttrs, frameFailures);
                                 reportAll("scan " + scani + " frame " + framei, frameFailures, sessionLog);
 
@@ -218,7 +274,7 @@ public final class PETSessionBuilder extends SessionBuilder {
                     final AttrAdapter imageAttrs = new AttrAdapter(ef);
                     imageAttrs.add(ImageResourceAttributes.get());
 
-                    final Map<ExtAttrDef<Variable,Object>,Exception> imageFailures = new HashMap<ExtAttrDef<Variable,Object>,Exception>();
+                    final Map<ExtAttrDef<Variable>,Throwable> imageFailures = new HashMap<ExtAttrDef<Variable>,Throwable>();
                     List<ExtAttrValue> imageValues = getValues(imageAttrs, imageFailures);
                     reportAll("scan " + scani + " image", imageFailures, sessionLog);
 
@@ -252,58 +308,6 @@ public final class PETSessionBuilder extends SessionBuilder {
         }
     }
 
-
-    private static StringBuilder startReport(final Object context, final Object subject) {
-        return new StringBuilder(context.toString()).append(" attribute ").append(subject);
-    }
-
-    private static void report(final Object context, final Object subject, final Exception e, final MicroLog log) {
-        try {
-            if (e instanceof ConversionFailureException) {
-                report(context, subject, (ConversionFailureException)e, log);
-            } else if (e instanceof NoUniqueValueException) {
-                report(context, subject, (NoUniqueValueException)e, log);
-            } else {
-                final StringBuilder sb = startReport(context, subject);
-                sb.append(" could not be resolved :").append(e);
-                log.log(sb.toString());
-            }
-        } catch (IOException e1) {
-            LoggerFactory.getLogger(SessionBuilder.class).error("Unable to write to session log " + log, e1);
-        }
-    }
-
-    private static void report(final Object context, final Object subject,
-            final ConversionFailureException e, final MicroLog log) throws IOException {
-        final StringBuilder sb = startReport(context, subject);
-        sb.append(": ECAT attribute ").append(e.getAttr());
-        sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
-        sb.append(Arrays.toString(e.getExtAttrs()));
-        log.log(sb.toString());
-    }
-
-    private static void report(final Object context, final Object subject,
-            final NoUniqueValueException e, final MicroLog log) throws IOException {
-        final StringBuilder sb = startReport(context, subject);
-        if (0 == e.getValues().length) {
-            sb.append(" has no value");
-        } else {
-            sb.append(" has multiple values: ").append(Arrays.toString(e.getValues()));
-        }
-        log.log(sb.toString());
-    }
-
-    private static void reportAll(final Object context,
-            final Map<ExtAttrDef<Variable,Object>,Exception> failures,
-            final MicroLog log) {
-        for (final Map.Entry<ExtAttrDef<Variable,Object>,Exception> me : failures.entrySet()) {
-            report(context, me.getKey(), me.getValue(), log);
-        }
-    }
-
-
-
-
     /*
      * (non-Javadoc)
      * @see org.nrg.session.SessionBuilder#getSessionInfo()
@@ -313,17 +317,5 @@ public final class PETSessionBuilder extends SessionBuilder {
         final StringBuilder sb = new StringBuilder();
         sb.append(n).append(" scans in ").append(n).append(" files");
         return sb.toString();
-    }
-
-    /**
-     * @param args roots (directory pathnames) for which XML should be written
-     */
-    public static void main(String[] args) throws IOException {
-        for (int i = 0; i < args.length; i+=2) {
-            final File f = new File(args[i]);
-            final File out = new File(args[i] + ".xml");
-            final SessionBuilder psb = new PETSessionBuilder(f, new FileWriter(out), args[i+1]);
-            psb.run();
-        }
     }
 }
