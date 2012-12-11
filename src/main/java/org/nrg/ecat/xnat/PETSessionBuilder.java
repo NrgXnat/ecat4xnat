@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006-2011 Washington University
+ * Copyright (c) 2006-2012 Washington University
  */
 package org.nrg.ecat.xnat;
 
@@ -147,7 +147,7 @@ public final class PETSessionBuilder extends SessionBuilder {
     public XnatImagesessiondataBean call() throws IOException,NoUniqueSessionException {
         final List<MatrixDataFile> files = es.getFiles();
         if (files.isEmpty()) {
-            logger.warn("no ECAT files found in " + es.getRoot());
+            logger.warn("no ECAT files found in {}", es.getRoot());
             return null;
         }
 
