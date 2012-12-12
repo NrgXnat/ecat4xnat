@@ -126,6 +126,8 @@ public final class PETSessionBuilder extends SessionBuilder {
     private final MicroLogFactory logWriterFactory;
 
     private final FileSet es;
+    
+    private String label = null, subject = null;
 
     /**
      * @param ecatdir Directory containing ECAT files
@@ -142,7 +144,16 @@ public final class PETSessionBuilder extends SessionBuilder {
         this.logWriterFactory = new FileMicroLogFactory(es.getRoot());
     }
 
-
+    public PETSessionBuilder setSessionLabel(final String label) {
+        this.label = label;
+        return this;
+    }
+    
+    public PETSessionBuilder setSubject(final String subject) {
+        this.subject = subject;
+        return this;
+    }
+    
     @SuppressWarnings("unchecked")
     public XnatImagesessiondataBean call() throws IOException,NoUniqueSessionException {
         final List<MatrixDataFile> files = es.getFiles();
@@ -301,6 +312,12 @@ public final class PETSessionBuilder extends SessionBuilder {
                         scanLog.close();
                     }
                 }
+            }
+            if (null != label) {
+                session.setLabel(label);
+            }
+            if (null != subject) {
+                session.setSubjectId(subject);
             }
             return session;
         } finally {
