@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ExtAttrDef;
@@ -127,7 +128,7 @@ public final class PETSessionBuilder extends SessionBuilder {
 
     private final FileSet es;
     
-    private String label = null, subject = null;
+    private String label = null, subject = null, timezone = null;
 
     /**
      * @param ecatdir Directory containing ECAT files
@@ -151,6 +152,11 @@ public final class PETSessionBuilder extends SessionBuilder {
     
     public PETSessionBuilder setSubject(final String subject) {
         this.subject = subject;
+        return this;
+    }
+    
+    public PETSessionBuilder setTimezone(final String timezone) {
+        this.timezone = timezone;
         return this;
     }
     
@@ -209,7 +215,10 @@ public final class PETSessionBuilder extends SessionBuilder {
                 } else if ("date".equals(name)) {
                     session.setDate(studyDate);
                 } else if ("time".equals(name)) {
-                    final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+                    SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+                    if(timezone != null){
+                    	timef.setTimeZone(TimeZone.getTimeZone(timezone));
+                    }
                     session.setTime(timef.format(studyDate));
                 } else if ("tracer".equals(name)) {
                     if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION))
