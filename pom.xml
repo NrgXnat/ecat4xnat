@@ -4,7 +4,7 @@
 
     <groupId>org.nrg</groupId>
     <artifactId>ecat4xnat</artifactId>
-    <version>1.6.2</version>
+    <version>1.6.3</version>
 
     <name>ECAT for XNAT</name>
     <url>http://nrg.wustl.edu</url>
