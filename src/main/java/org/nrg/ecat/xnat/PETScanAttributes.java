@@ -51,7 +51,7 @@ final class PETScanAttributes {
  
             public String start() { return null; }
 		});
-		s.add(new XnatAttrDef.Time("startTime", SCAN_START_TIME));
+		s.add("startTime", SCAN_START_TIME);  // needs explicit processing for time zone
 
 		s.add("parameters/orientation", PATIENT_ORIENTATION);
 		s.add("parameters/originalFileName", ORIGINAL_FILE_NAME);

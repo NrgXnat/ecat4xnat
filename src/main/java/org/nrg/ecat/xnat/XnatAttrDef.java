@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2006,2007,2012 Washington University
+ * Copyright (c) 2006,2007,2012,2013 Washington University School of Medicine
  */
 package org.nrg.ecat.xnat;
 
@@ -20,10 +20,6 @@ import org.nrg.attr.SingleValueTextAttr;
 import org.nrg.ecat.Variable;
 
 
-/**
- * @author Kevin A. Archie <karchie@wustl.edu>
- *
- */
 public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
     public static abstract class Abstract<V,A> extends AbstractExtAttrDef<Variable,V,A> implements XnatAttrDef {
         public Abstract(final String name, final Variable...attrs) {
@@ -139,16 +135,6 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
 
         public Text(final String name, final Variable var, final String format) {
             super(name, var, false, format);
-        }
-    }
-
-    public static class Time extends DateBasedAttrDef {
-        private static final SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss");
-
-        public Time(final String name, final Variable var) { super(name, var); }
-        
-        public Iterable<ExtAttrValue> apply(java.util.Date a) throws ExtAttrException {
-            return applyString(format.format(a));
         }
     }
 

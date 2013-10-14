@@ -41,6 +41,8 @@ import org.nrg.xdat.bean.XnatPetsessiondataBean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.collect.Lists;
+
 /**
  * Builds a petSessionData document from a set of ECAT files
  * @author Kevin A. Archie <karchie@wustl.edu>
@@ -128,7 +130,8 @@ public final class PETSessionBuilder extends SessionBuilder {
 
     private final FileSet es;
     
-    private String label = null, subject = null, timezone = null;
+    private String label = null, subject = null;
+    private TimeZone timezone = null;
 
     /**
      * @param ecatdir Directory containing ECAT files
@@ -156,7 +159,7 @@ public final class PETSessionBuilder extends SessionBuilder {
     }
     
     public PETSessionBuilder setTimezone(final String timezone) {
-        this.timezone = timezone;
+        this.timezone = TimeZone.getTimeZone(timezone);
         return this;
     }
     
@@ -169,6 +172,7 @@ public final class PETSessionBuilder extends SessionBuilder {
         }
 
         final Date studyDate = files.get(0).getScanStartTime();
+        final List<Date> scanDates = Lists.newArrayListWithExpectedSize(files.size());
 
         final Map<Variable.AcquisitionType,Date> doseStartTimes = new HashMap<Variable.AcquisitionType,Date>();
 
@@ -180,6 +184,7 @@ public final class PETSessionBuilder extends SessionBuilder {
             } else {
                 doseStartTimes.put(type, ef.getDoseStartTime());
             }
+            scanDates.add(ef.getScanStartTime());
         }
 
         final MicroLog sessionLog = logWriterFactory.getLog("ecattoxnat.log");
@@ -215,16 +220,22 @@ public final class PETSessionBuilder extends SessionBuilder {
                 } else if ("date".equals(name)) {
                     session.setDate(studyDate);
                 } else if ("time".equals(name)) {
-                    SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-                    if(timezone != null){
-                    	timef.setTimeZone(TimeZone.getTimeZone(timezone));
+                    final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+                    if(timezone != null) {
+                    	timef.setTimeZone(timezone);
                     }
                     session.setTime(timef.format(studyDate));
                 } else if ("tracer".equals(name)) {
-                    if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION))
-                        session.setTracer_starttime(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION));
-                    if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION))
-                        session.setTracer_transmissionsStarttime(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION));
+                    final SimpleDateFormat timef = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+                    if (timezone != null) {
+                        timef.setTimeZone(timezone);
+                    }
+                    if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION)) {
+                        session.setTracer_starttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION)));
+                    }
+                    if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION)) {
+                        session.setTracer_transmissionsStarttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION)));
+                    }
                 }
             }
 
@@ -244,13 +255,18 @@ public final class PETSessionBuilder extends SessionBuilder {
                     reportAll("scan " + scani, scanFailures, sessionLog);
 
                     // As with the session, some attributes need a little extra handling.
-                    for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames")) {
+                    for (final ExtAttrValue val : setValues(scan, scanValues, "ID", "frames", "startTime")) {
                         final String name = val.getName();
                         if ("ID".equals(name)) {
                             scan.setId(String.valueOf(scani));
+                        } else if ("startTime".equals(name)) {
+                            final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
+                            if (null != timezone) {
+                                timef.setTimeZone(timezone);
+                            }
+                            scan.setStarttime(timef.format(scanDates.get(scani-1)));
                         } else if ("frames".equals(name)) {
-
-                            // frames is hierarchical and requires all sorts of special processing.
+                             // frames is hierarchical and requires all sorts of special processing.
                             //             final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());
                             int framei = 0;
                             for (final Header framev : ef.getSubheaders()) {
