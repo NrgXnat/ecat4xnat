@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006,2011 Washington University
+/*
+ * org.nrg.ecat.xnat.ImageResourceAttributes
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat.xnat;
 
@@ -9,10 +16,6 @@ import org.nrg.attr.AttrDefs;
 import org.nrg.ecat.AttrDefSet;
 import org.nrg.ecat.Variable;
 
-/**
- * @author Kevin A. Archie <karchie@wustl.edu>
- *
- */
 final class ImageResourceAttributes {
 	private ImageResourceAttributes() {}  // no instantiation
 

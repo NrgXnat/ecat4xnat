@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2009 Washington University
+/*
+ * org.nrg.ecat.Header
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 
@@ -9,11 +16,6 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.SortedMap;
 
-/**
- * 
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
- *
- */
 public interface Header {
 	public static enum Type { MAIN, IMAGE };
 	

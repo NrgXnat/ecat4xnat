@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006,2007,2012,2013 Washington University School of Medicine
+/*
+ * org.nrg.ecat.xnat.XnatAttrDef
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 1/14/14 9:02 AM
  */
 package org.nrg.ecat.xnat;
 

@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006,2009,2011,2012 Washington University
+/*
+ * org.nrg.ecat.AttrAdapter
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 
@@ -17,10 +24,6 @@ import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.AttrDefs;
 import org.nrg.attr.MutableAttrDefs;
 
-/**
- * Concrete AttrAdapter for converting ECAT to external attributes
- * @author Kevin A. Archie <karchie@wustl.edu>
- */
 public final class AttrAdapter extends AbstractAttrAdapter<Variable,Object> {
 	private final Set<SortedMap<Variable,?>> ds;
 

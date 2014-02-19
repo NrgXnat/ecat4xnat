@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006-2010 Washington University
+/*
+ * org.nrg.ecat.FileSet
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 
@@ -22,10 +29,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-/**
- * @author Kevin A. Archie <karchie@wustl.edu>
- *
- */
 public final class FileSet implements Iterable<MatrixDataFile> {
 	private static final String ECAT_MAGIC = "MATRIX7";
 	private static final int ECAT_MAGIC_OFFSET = 0;

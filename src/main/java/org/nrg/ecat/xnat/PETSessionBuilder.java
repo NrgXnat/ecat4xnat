@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006-2012 Washington University
+/*
+ * org.nrg.ecat.xnat.PETSessionBuilder
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 1/14/14 9:02 AM
  */
 package org.nrg.ecat.xnat;
 
@@ -43,10 +50,6 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.collect.Lists;
 
-/**
- * Builds a petSessionData document from a set of ECAT files
- * @author Kevin A. Archie <karchie@wustl.edu>
- */
 public final class PETSessionBuilder extends SessionBuilder {
     private static final Set<Variable> requiredVars = new HashSet<Variable>();
 

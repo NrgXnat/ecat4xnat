@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006,2007,2011,2012 Washington University
+/*
+ * org.nrg.ecat.xnat.PETScanAttributes
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 1/14/14 9:02 AM
  */
 package org.nrg.ecat.xnat;
 
@@ -13,11 +20,6 @@ import org.nrg.ecat.AttrDefSet;
 import org.nrg.ecat.Variable;
 import static org.nrg.ecat.Variable.*;
 
-/**
- * petScanData attributes
- * @author Kevin A. Archie <karchie@wustl.edu>
- *
- */
 final class PETScanAttributes {
 	private PETScanAttributes() {}        // no instantiation
 

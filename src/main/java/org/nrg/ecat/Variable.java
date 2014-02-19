@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006-2009 Washington University
+/*
+ * org.nrg.ecat.Variable
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 
@@ -13,9 +20,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.nrg.ecat.Header.Type; 
 
-/**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
- */
 public abstract class Variable implements Comparable<Variable> {
   private static final String CHARSET = "US-ASCII";
   private static final Map<Type,Collection<Variable>> vars = new TreeMap<Type,Collection<Variable>>();

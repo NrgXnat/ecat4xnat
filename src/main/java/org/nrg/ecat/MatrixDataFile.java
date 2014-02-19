@@ -1,5 +1,12 @@
-/**
- * Copyright (c) 2006-2009 Washington University
+/*
+ * org.nrg.ecat.MatrixDataFile
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2014, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ *
+ * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 
@@ -22,12 +29,6 @@ import java.util.TreeMap;
 import java.util.Queue;
 
 
-/**
- * Representation of a single ECAT matrix data file
- * Natural ordering is by scan start time
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
- *
- */
 public class MatrixDataFile implements Comparable<MatrixDataFile> {
     private static final long RECORD_SIZE = 512L;
     private static final int MAIN_HDR_RECORD = 1;
