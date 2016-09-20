@@ -1,12 +1,10 @@
 <!--
-  ~ D:/Development/XNAT/1.6/ecat4xnat/pom.xml
+  ~ ecat4xnat: pom.xml
   ~ XNAT http://www.xnat.org
-  ~ Copyright (c) 2014, Washington University School of Medicine
+  ~ Copyright (c) 2016, Washington University School of Medicine
   ~ All Rights Reserved
   ~
   ~ Released under the Simplified BSD.
-  ~
-  ~ Last modified 1/14/14 9:02 AM
   -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
@@ -14,8 +12,8 @@
 
     <parent>
         <groupId>org.nrg</groupId>
-        <artifactId>nrg</artifactId>
-        <version>1.6.5</version>
+        <artifactId>parent</artifactId>
+        <version>1.7.0</version>
     </parent>
 
     <artifactId>ecat4xnat</artifactId>
@@ -27,6 +25,12 @@
         <plugins>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <artifactId>maven-source-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <artifactId>maven-javadoc-plugin</artifactId>
             </plugin>
             <plugin>
                 <artifactId>maven-assembly-plugin</artifactId>
@@ -55,8 +59,14 @@
             <artifactId>dom4j</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.nrg.xdat</groupId>
-            <artifactId>beans</artifactId>
+            <groupId>org.nrg.xnat</groupId>
+            <artifactId>xnat-data-models</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
@@ -108,25 +118,25 @@
         <repository>
             <id>org.nrg.maven.artifacts.snapshot</id>
             <name>XNAT Snapshot Maven Repo</name>
-            <url>http://maven.xnat.org/libs-snapshot</url>
+            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-snapshot</url>
         </repository>
         <repository>
             <id>org.nrg.maven.artifacts.release</id>
             <name>XNAT Release Maven Repo</name>
-            <url>http://maven.xnat.org/libs-release</url>
+            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-release</url>
         </repository>
     </repositories>
 
     <distributionManagement>
         <repository>
-            <id>XNAT Server</id>
+            <id>XNAT Artifactory</id>
             <name>XNAT Maven Library Release</name>
-            <url>http://maven.xnat.org/libs-release-local</url>
+            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-release-local</url>
         </repository>
         <snapshotRepository>
-            <id>XNAT Server</id>
+            <id>XNAT Artifactory</id>
             <name>XNAT Maven Library Snapshots</name>
-            <url>http://maven.xnat.org/libs-snapshot-local</url>
+            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-snapshot-local</url>
         </snapshotRepository>
     </distributionManagement>
 

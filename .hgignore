@@ -4,3 +4,8 @@ syntax: regexp
 ^.project$
 ^.settings$
 ~$
+
+syntax: glob
+*.iml
+*.log
+

@@ -1,12 +1,10 @@
 /*
- * org.nrg.ecat.AbstractHeader
+ * ecat4xnat: org.nrg.ecat.AbstractHeader
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 7/1/13 5:02 PM
  */
 package org.nrg.ecat;
 

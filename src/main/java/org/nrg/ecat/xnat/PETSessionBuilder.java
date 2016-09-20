@@ -1,12 +1,10 @@
 /*
- * org.nrg.ecat.xnat.PETSessionBuilder
+ * ecat4xnat: org.nrg.ecat.xnat.PETSessionBuilder
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 1/14/14 9:02 AM
  */
 package org.nrg.ecat.xnat;
 
