@@ -15,23 +15,23 @@ import java.util.Map;
 import java.util.SortedMap;
 
 public interface Header {
-	public static enum Type { MAIN, IMAGE };
+	enum Type { MAIN, IMAGE }
+
+	Type getType();
 	
-	public Type getType();
+	Object set(Variable var, Object value);
 	
-	public Object set(Variable var, Object value);
+	void read(ByteBuffer b, Collection<Variable> vars);
 	
-	public void read(ByteBuffer b, Collection<Variable> vars);
+	void add(Map<Variable, ?> vars);
 	
-	public void add(Map<Variable,?> vars);
+	Object get(Variable var);
 	
-	public Object get(Variable var);
-	
-	public SortedMap<Variable,?> getValues();
+	SortedMap<Variable,?> getValues();
 	
 	/**
 	 * Generates a simple XML representation of the header contents
-	 * @param out
+	 * @param out    The stream to write.
 	 */
-	public void emitXML(PrintStream out);
+    void emitXML(PrintStream out);
 }

@@ -33,7 +33,7 @@ abstract class AbstractHeader implements Header {
 	}
 
 	AbstractHeader(final Header template) {
-		this(template.getType(), new TreeMap<Variable,Object>(template.getValues()));
+		this(template.getType(), new TreeMap<>(template.getValues()));
 	}
 
 	AbstractHeader(final Header.Type type) {
@@ -51,7 +51,7 @@ abstract class AbstractHeader implements Header {
 	 * @see org.nrg.ecat.ECATHeader#read(java.nio.ByteBuffer, java.util.Collection)
 	 */
 	public final void read(final ByteBuffer bbuf, final Collection<Variable> vars) {
-		for (final Variable v : new TreeSet<Variable>(vars)) {
+		for (final Variable v : new TreeSet<>(vars)) {
 			if (type.equals(v.header)) {
 				set(v, v.getValue(bbuf));
 			}
@@ -73,8 +73,7 @@ abstract class AbstractHeader implements Header {
 
 	/**
 	 * Add only those assignments appropriate to this header
-	 * @see org.nrg.ecat.ECATHeader#add(...)
-	 * @param assignments
+	 * @param assignments    The assignments to add.
 	 */
 	public void add(final Map<Variable,?> assignments) {
 		for (final Map.Entry<Variable,?> me : assignments.entrySet()) {
@@ -102,7 +101,7 @@ abstract class AbstractHeader implements Header {
 
 	private static final String attrFormat = "<var name=\"%1$s\" offset=\"%2$d\" type=\"%3$s\"%4$s>%5$s</var>";
 	private static final String arrayFormat = "<v>%2$s</v>";
-	private static final Map<String,String> types = new HashMap<String,String>();
+	private static final Map<String,String> types = new HashMap<>();
 	static {
 		types.put("java.lang.String","xs:string");
 		types.put("java.lang.Integer","xs:integer");
@@ -115,13 +114,13 @@ abstract class AbstractHeader implements Header {
 
 	/**
 	 * Emit any text needed to start the XML representation of this header.
-	 * @param out
+	 * @param out    The stream to write to.
 	 */
 	protected void startXML(final PrintStream out) { }
 
 	/**
 	 * Emit any text needed to end the XML representation of this header.
-	 * @param out
+	 * @param out    The stream to write to.
 	 */
 	protected void endXML(final PrintStream out) { }
 
