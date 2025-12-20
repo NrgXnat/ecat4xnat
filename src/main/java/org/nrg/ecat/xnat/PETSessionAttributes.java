@@ -9,9 +9,10 @@
 package org.nrg.ecat.xnat;
 
 import org.nrg.attr.AttrDefs;
-import org.nrg.ecat.Variable;
-import static org.nrg.ecat.Variable.*;
 import org.nrg.ecat.AttrDefSet;
+import org.nrg.ecat.Variable;
+
+import static org.nrg.ecat.Variable.*;
 
 final class PETSessionAttributes {
 	private PETSessionAttributes() {}     // no instantiation

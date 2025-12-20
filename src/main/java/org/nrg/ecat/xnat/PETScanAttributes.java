@@ -9,6 +9,7 @@
 package org.nrg.ecat.xnat;
 
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.nrg.attr.AttrDefs;
 import org.nrg.attr.ExtAttrException;
@@ -34,9 +35,10 @@ final class PETScanAttributes {
 					"Emission rectilinear"
 			};
 
-			public String foldl(final String a, final Map<? extends Variable,? extends Short> m) throws ExtAttrException {
+			@Override
+			public String accumulate(final String a, final Map<? extends Variable,? extends Short> m) throws ExtAttrException {
 				final String v = types[m.containsKey(ACQUISITION_TYPE) ? m.get(ACQUISITION_TYPE) : 0];
-				if (a == null) {
+				if (null == a) {
 				    return v;
 				} else if (!a.equals(v)) {
 				    throw new NoUniqueValueException(getName(), new String[]{a,v});
@@ -45,11 +47,24 @@ final class PETScanAttributes {
 				}
 			}
 
-            public Iterable<ExtAttrValue> apply(String a) throws ExtAttrException {
+			@Override
+			public String combine(final String a1, final String a2) throws ExtAttrException {
+				if (null == a1 || (null != a2 && a1.equals(a2))) {
+					return a2;
+				} else if (null == a2) {
+					return a1;
+				} else {
+					throw new NoUniqueValueException(getName(), new String[]{a1, a2});
+				}
+			}
+
+			@Override
+            public Stream<ExtAttrValue> apply(final String a) throws ExtAttrException {
                 return applyString(a);
             }
- 
-            public String start() { return null; }
+
+			@Override
+            public String identity() { return null; }
 		});
 		s.add("startTime", SCAN_START_TIME);  // needs explicit processing for time zone
 

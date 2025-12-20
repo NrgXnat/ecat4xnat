@@ -13,6 +13,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
@@ -21,7 +22,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import org.nrg.attr.AttrDefs;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ExtAttrDef;
 import org.nrg.attr.ExtAttrValue;
@@ -46,19 +50,22 @@ import org.nrg.xdat.bean.XnatPetsessiondataBean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.collect.Lists;
-
+/**
+ * SessionBuilder for PET sessions from ECAT scans.
+ */
 public final class PETSessionBuilder extends SessionBuilder {
-    private static final Set<Variable> requiredVars = new HashSet<>();
+    private final static Set<Variable> requiredVars = new HashSet<>();
 
     public static Set<Variable> getRequiredECATVars() {
         if (requiredVars.isEmpty()) {
-            requiredVars.addAll(PETSessionAttributes.get().getNativeAttrs());
-            requiredVars.addAll(PETScanAttributes.get().getNativeAttrs());
-            requiredVars.addAll(ImageResourceAttributes.get().getNativeAttrs());
-            requiredVars.addAll(FrameAttributes.get().getNativeAttrs());
+            Stream.of(PETSessionAttributes.get(),
+                            PETScanAttributes.get(),
+                            ImageResourceAttributes.get(),
+                            FrameAttributes.get())
+                    .map(AttrDefs::getNativeAttrs)
+                    .forEach(requiredVars::addAll);
             requiredVars.add(Variable.ACQUISITION_TYPE);
-            requiredVars.add(Variable.DOSE_START_TIME);    // we use this explicitly
+            requiredVars.add(Variable.DOSE_START_TIME);
         }
         return requiredVars;
     }
@@ -76,6 +83,15 @@ public final class PETSessionBuilder extends SessionBuilder {
         }
     }
 
+    /**
+     * Reports a conversion failure exception to the log.
+     *
+     * @param context The context object
+     * @param subject The subject object
+     * @param e The conversion failure exception
+     * @param log The micro log to write to
+     * @throws IOException When an error occurs while writing to the log
+     */
     private static void report(final Object context, final Object subject,
                                final ConversionFailureException e, final MicroLog log) throws IOException {
         final StringBuilder sb = startReport(context, subject);
@@ -85,6 +101,15 @@ public final class PETSessionBuilder extends SessionBuilder {
         log.log(sb.toString());
     }
 
+    /**
+     * Reports a no unique value exception to the log.
+     *
+     * @param context The context object
+     * @param subject The subject object
+     * @param e The no unique value exception
+     * @param log The micro log to write to
+     * @throws IOException When an error occurs while writing to the log
+     */
     private static void report(final Object context, final Object subject,
                                final NoUniqueValueException e, final MicroLog log) throws IOException {
         final StringBuilder sb = startReport(context, subject);
@@ -166,6 +191,13 @@ public final class PETSessionBuilder extends SessionBuilder {
         return this;
     }
 
+    /**
+     * Processes the ECAT files and generates an XNAT session bean.
+     *
+     * @return XNAT image session data bean, or null if no ECAT files found
+     * @throws IOException When an error occurs while reading ECAT files
+     * @throws NoUniqueSessionException When session attributes have conflicting values
+     */
     @SuppressWarnings("unchecked")
     public XnatImagesessiondataBean call() throws IOException, NoUniqueSessionException {
         final List<MatrixDataFile> files = es.getFiles();
@@ -175,7 +207,7 @@ public final class PETSessionBuilder extends SessionBuilder {
         }
 
         final Date       studyDate = files.getFirst().getScanStartTime();
-        final List<Date> scanDates = Lists.newArrayListWithExpectedSize(files.size());
+        final List<Date> scanDates = new ArrayList<>(files.size());
 
         final Map<Variable.AcquisitionType, Date> doseStartTimes = new HashMap<>();
 
@@ -222,13 +254,13 @@ public final class PETSessionBuilder extends SessionBuilder {
                     session.setDate(studyDate);
                 } else if ("time".equals(name)) {
                     final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-                    if (timezone != null) {
+                    if (null != timezone) {
                         timef.setTimeZone(timezone);
                     }
                     session.setTime(timef.format(studyDate));
                 } else if ("tracer".equals(name)) {
                     final SimpleDateFormat timef = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
-                    if (timezone != null) {
+                    if (null != timezone) {
                         timef.setTimeZone(timezone);
                     }
                     if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION)) {

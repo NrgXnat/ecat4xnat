@@ -39,6 +39,13 @@ public class MatrixDataFile implements Comparable<MatrixDataFile> {
     private final MainHeader mainHeader;
     private final List<Header> subheaders;
 
+    /**
+     * Constructs a MatrixDataFile by reading and parsing an ECAT file.
+     *
+     * @param file The ECAT file to read
+     * @param reqvars The required ECAT variables to extract from the file
+     * @throws IOException When an error occurs while reading the file
+     */
     public MatrixDataFile(final File file, final Collection<Variable> reqvars) throws IOException {
         this.file = file;
 
@@ -65,7 +72,7 @@ public class MatrixDataFile implements Comparable<MatrixDataFile> {
             final Queue<Integer> directories = new LinkedList<Integer>();
             directories.add(FIRST_DIR_RECORD);
             final List<Integer> subhis = new ArrayList<Integer>();
-            for (Integer dirrec = directories.poll(); dirrec != null; dirrec = directories.poll()) {
+            for (Integer dirrec = directories.poll(); null != dirrec; dirrec = directories.poll()) {
                 final MappedByteBuffer dbbuf = fc.map(FileChannel.MapMode.READ_ONLY,
                         (dirrec-1)*RECORD_SIZE, RECORD_SIZE);
 

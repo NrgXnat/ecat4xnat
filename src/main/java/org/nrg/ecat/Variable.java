@@ -49,7 +49,7 @@ public abstract class Variable implements Comparable<Variable> {
     return name + " (offset " + offset + ")";
   }
   
-  public int compareTo(Variable o) {
+  public int compareTo(final Variable o) {
     final int hc = this.header.compareTo(o.header);
     return hc == 0 ? offset-o.offset : hc;
   }

@@ -10,8 +10,10 @@ package org.nrg.ecat.xnat;
 
 import java.lang.reflect.Array;
 import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.nrg.attr.AbstractExtAttrDef;
 import org.nrg.attr.AttributesOnlyAttrDef;
@@ -26,13 +28,13 @@ import org.nrg.ecat.Variable;
 
 
 public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
-    public static abstract class Abstract<V,A> extends AbstractExtAttrDef<Variable,V,A> implements XnatAttrDef {
+    abstract class Abstract<V,A> extends AbstractExtAttrDef<Variable,V,A> implements XnatAttrDef {
         public Abstract(final String name, final Variable...attrs) {
             super(name,attrs);
         }
     }
 
-    public static class ArrayElement extends Abstract<Object,String> {
+    class ArrayElement extends Abstract<Object,String> {
         final Variable v;
         final int i;
         public ArrayElement(final String name, final Variable var, final int i) {
@@ -41,19 +43,19 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
             this.i = i;
         }
 
-        /*
-         * (non-Javadoc)
-         * @see org.nrg.attr.EvaluableAttrDef#apply(java.lang.Object)
+        /**
+         * {@inheritDoc}
          */
-        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+        @Override
+        public Stream<ExtAttrValue> apply(final String a) throws ExtAttrException {
             return applyString(a);
         }
 
-        /*
-         * (non-Javadoc)
-         * @see org.nrg.attr.EvaluableAttrDef#foldl(java.lang.Object, java.util.Map)
+        /**
+         * {@inheritDoc}
          */
-        public String foldl(final String a, final Map<? extends Variable, ? extends Object> m)
+        @Override
+        public String accumulate(final String a, final Map<? extends Variable, ? extends Object> m)
                 throws ExtAttrException {
             final Object va = m.get(v);
             if (null == va) {
@@ -73,14 +75,28 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
             }
         }
 
-        /*
-         * (non-Javadoc)
-         * @see org.nrg.attr.Foldable#start()
+        /**
+         * {@inheritDoc}
          */
-        public String start() { return null; }
+        @Override
+        public String combine(final String a1, final String a2) throws ExtAttrException {
+            if (null == a1 || (null != a2 && a1.equals(a2))) {
+                return a2;
+            } else if (null == a2) {
+                return a1;
+            } else {
+                throw new NoUniqueValueException(this.getName(), new String[]{a1, a2});
+            }
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public String identity() { return null; }
     }
 
-    public static class AttributesOnly extends AttributesOnlyAttrDef<Variable,Object> implements XnatAttrDef {
+    class AttributesOnly extends AttributesOnlyAttrDef<Variable,Object> implements XnatAttrDef {
         public AttributesOnly(final String name, final Map<String,Variable> attrdefs) {
             super(name, attrdefs, false);
         }
@@ -90,33 +106,41 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
         }
     }
 
-    public static class Constant extends ConstantAttrDef<Variable> implements XnatAttrDef {
+    class Constant extends ConstantAttrDef<Variable> implements XnatAttrDef {
         public Constant(final String name, final String value) {
             super(name, value);
         }
     }
 
-    public static class Date extends DateBasedAttrDef {
+    class Date extends DateBasedAttrDef {
         private static final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
 
         public Date(final String name, final Variable var) {
             super(name, var);
         }
 
-        public Iterable<ExtAttrValue> apply(java.util.Date a) throws ExtAttrException {
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public Stream<ExtAttrValue> apply(final java.util.Date a) throws ExtAttrException {
             return applyString(format.format(a));
         }
     }
 
-    public static abstract class DateBasedAttrDef extends Abstract<java.util.Date,java.util.Date> {
+    abstract class DateBasedAttrDef extends Abstract<java.util.Date,java.util.Date> {
         private final Variable var;
-        
+
         protected DateBasedAttrDef(final String name, final Variable var) {
             super(name, var);
             this.var = var;
         }
-        
-        public java.util.Date foldl(java.util.Date a, final Map<? extends Variable,? extends java.util.Date> m)
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public java.util.Date accumulate(final java.util.Date a, final Map<? extends Variable,? extends java.util.Date> m)
         throws ExtAttrException {
             final java.util.Date v = m.get(var);
             if (null == a) {
@@ -127,15 +151,33 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
                 return a;
             }
         }
-        
-        public java.util.Date start() { return null; }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public java.util.Date combine(final java.util.Date a1, final java.util.Date a2) throws ExtAttrException {
+            if (null == a1 || (null != a2 && a1.equals(a2))) {
+                return a2;
+            } else if (null == a2) {
+                return a1;
+            } else {
+                throw new NoUniqueValueException(getName(), new String[]{a1.toString(), a2.toString()});
+            }
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public java.util.Date identity() { return null; }
     }
 
-    public static class Empty extends ConstantAttrDef<Variable> implements XnatAttrDef {
+    class Empty extends ConstantAttrDef<Variable> implements XnatAttrDef {
         public Empty(final String name) { super(name, null); }
     }
-    
-    public static class Text extends SingleValueTextAttr<Variable> implements XnatAttrDef {
+
+    class Text extends SingleValueTextAttr<Variable> implements XnatAttrDef {
         public Text(final String name, final Variable var) { super(name, var); }
 
         public Text(final String name, final Variable var, final String format) {
@@ -143,7 +185,7 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
         }
     }
 
-    public static class Word implements XnatAttrDef {
+    class Word implements XnatAttrDef {
         private final EvaluableAttrDef<Variable,?,String> delegate;
         public Word(final String name, final Variable var) {
             delegate = new SingleValueTextAttr<Variable>(name, var);
@@ -153,7 +195,7 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
             delegate = new SingleValueTextAttr<Variable>(name, var, false, format);
         }
 
-        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+        public Stream<ExtAttrValue> apply(final String a) throws ExtAttrException {
             return delegate.apply(a.replaceAll("\\W", "_"));
         }
 

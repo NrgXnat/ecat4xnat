@@ -13,7 +13,6 @@ import java.lang.reflect.Array;
 import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -101,16 +100,15 @@ abstract class AbstractHeader implements Header {
 
 	private static final String attrFormat = "<var name=\"%1$s\" offset=\"%2$d\" type=\"%3$s\"%4$s>%5$s</var>";
 	private static final String arrayFormat = "<v>%2$s</v>";
-	private static final Map<String,String> types = new HashMap<>();
-	static {
-		types.put("java.lang.String","xs:string");
-		types.put("java.lang.Integer","xs:integer");
-		types.put("int","xs:integer");
-		types.put("java.lang.Short","xs:short");
-		types.put("short","xs:short");
-		types.put("java.lang.Float", "xs:float");
-		types.put("float","xs:float");
-	}
+	private static final Map<String,String> types = Map.ofEntries(
+		Map.entry("java.lang.String", "xs:string"),
+		Map.entry("java.lang.Integer", "xs:integer"),
+		Map.entry("int", "xs:integer"),
+		Map.entry("java.lang.Short", "xs:short"),
+		Map.entry("short", "xs:short"),
+		Map.entry("java.lang.Float", "xs:float"),
+		Map.entry("float", "xs:float")
+	);
 
 	/**
 	 * Emit any text needed to start the XML representation of this header.

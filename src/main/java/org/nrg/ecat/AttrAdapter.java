@@ -16,13 +16,15 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.nrg.attr.AbstractAttrAdapter;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.AttrDefs;
 import org.nrg.attr.MutableAttrDefs;
 
-public final class AttrAdapter extends AbstractAttrAdapter<Variable, Object> {
+public final class
+AttrAdapter extends AbstractAttrAdapter<Variable, Object> {
     private final Set<SortedMap<Variable, ?>> ds;
 
     private AttrAdapter(AttrDefs<Variable>... attrs) {
@@ -54,13 +56,12 @@ public final class AttrAdapter extends AbstractAttrAdapter<Variable, Object> {
     }
 
     @Override
-    public Collection<Map<Variable, Object>> getUniqueCombinationsGivenValues(Map<Variable, Object> given,
-                                                                              Collection<Variable> attrs,
-                                                                              Map<Variable, ConversionFailureException> failures) {
-        List<Map<Variable, Object>> combs = new ArrayList<>();
+    public Stream<Map<Variable, Object>> getUniqueCombinationsGivenValues(final Map<Variable, Object> given,
+                                                                           final Collection<Variable> attrs) {
+        final List<Map<Variable, Object>> combs = new ArrayList<>();
 
         if (attrs.size() == 0) {    // special case for empty external attributes
-            return combs;
+            return combs.stream();
         }
 
         // Each map in the dataset is the set of variable values for a single scan.
@@ -82,6 +83,6 @@ public final class AttrAdapter extends AbstractAttrAdapter<Variable, Object> {
             combs.add(pruned);
         }
 
-        return combs;
+        return combs.stream();
     }
 }

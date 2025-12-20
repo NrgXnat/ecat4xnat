@@ -106,7 +106,7 @@ public final class FileSet implements Iterable<MatrixDataFile> {
             (f.isDirectory() ? dirs : files).add(f);
         }
 
-        for (File dir = dirs.poll(); dir != null; dir = dirs.poll()) {
+        for (File dir = dirs.poll(); null != dir; dir = dirs.poll()) {
             for (final File f : dir.listFiles()) {
                 (f.isDirectory() ? dirs : files).add(f);
             }
