@@ -39,9 +39,10 @@ public class StaticSubheaderFactory implements SubheaderFactory {
 		}
 	}
 	
-	/* (non-Javadoc)
-	 * @see org.nrg.ecat.SubheaderFactory#create(int)
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public Header create(final int fileType) {
 		return new Subheader(fileType);
 	}

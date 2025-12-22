@@ -381,10 +381,10 @@ public final class PETSessionBuilder extends SessionBuilder {
         }
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.session.SessionBuilder#getSessionInfo()
+    /**
+     * {@inheritDoc}
      */
+    @Override
     public final String getSessionInfo() {
         final int           n  = es.getFiles().size();
         return String.valueOf(n) + " scans in " + n + " files";

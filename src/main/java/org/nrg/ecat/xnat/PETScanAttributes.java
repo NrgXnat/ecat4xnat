@@ -48,14 +48,8 @@ final class PETScanAttributes {
 			}
 
 			@Override
-			public String combine(final String a1, final String a2) throws ExtAttrException {
-				if (null == a1 || (null != a2 && a1.equals(a2))) {
-					return a2;
-				} else if (null == a2) {
-					return a1;
-				} else {
-					throw new NoUniqueValueException(getName(), new String[]{a1, a2});
-				}
+			public String combine(final String a1, final String a2) throws NoUniqueValueException {
+                return combineUnique(a1, a2);
 			}
 
 			@Override

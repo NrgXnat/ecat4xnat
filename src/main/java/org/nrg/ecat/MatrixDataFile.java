@@ -129,18 +129,17 @@ public class MatrixDataFile implements Comparable<MatrixDataFile> {
 
     public File getFile() { return file; }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Comparable#compareTo(java.lang.Object)
+    /**
+     * {@inheritDoc}
      */
+    @Override
     public int compareTo(final MatrixDataFile other) {
         final int startOrder = getScanStartTime().compareTo(other.getScanStartTime());
         return 0 == startOrder ? file.compareTo(other.file) : startOrder;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Object#equals(java.lang.Object)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public boolean equals(final Object o) {

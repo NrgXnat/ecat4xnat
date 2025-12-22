@@ -53,7 +53,13 @@ public abstract class Variable implements Comparable<Variable> {
     final int hc = this.header.compareTo(o.header);
     return hc == 0 ? offset-o.offset : hc;
   }
-  
+
+  /**
+   * Extracts this variable's value from the provided byte buffer.
+   * The buffer should be positioned at the start of the header containing this variable.
+   * @param bb the byte buffer containing the header data
+   * @return the value read from the buffer, type depends on the variable
+   */
   public abstract Object getValue(ByteBuffer bb);
   
   private final static class Constant extends Variable {

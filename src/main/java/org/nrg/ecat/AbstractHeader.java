@@ -39,16 +39,16 @@ abstract class AbstractHeader implements Header {
 		this(type, new TreeMap<Variable,Object>());
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#getType()
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public final Header.Type getType() { return type; }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#read(java.nio.ByteBuffer, java.util.Collection)
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public final void read(final ByteBuffer bbuf, final Collection<Variable> vars) {
 		for (final Variable v : new TreeSet<>(vars)) {
 			if (type.equals(v.header)) {
@@ -57,10 +57,10 @@ abstract class AbstractHeader implements Header {
 		}
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#set(org.nrg.ecat.ECATVar, java.lang.Object)
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public final Object set(final Variable var, Object value) {
 		if (type.equals(var.header)) {
 			return values.put(var, value);
@@ -82,18 +82,18 @@ abstract class AbstractHeader implements Header {
 		}
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#get(org.nrg.ecat.ECATVar)
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public Object get(final Variable var) {
 		return values.get(var);
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#getValues()
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public SortedMap<Variable,?> getValues() {
 		return Collections.unmodifiableSortedMap(values);
 	}
@@ -122,10 +122,10 @@ abstract class AbstractHeader implements Header {
 	 */
 	protected void endXML(final PrintStream out) { }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.ecat.ECATHeader#emitXML(java.io.PrintWriter)
+	/**
+	 * {@inheritDoc}
 	 */
+	@Override
 	public final void emitXML(final PrintStream out) {
 		startXML(out);
 		for (final Map.Entry<Variable,?> e : values.entrySet()) {
