@@ -12,7 +12,8 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
-import java.text.SimpleDateFormat;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -252,21 +253,17 @@ public final class PETSessionBuilder extends SessionBuilder {
                 } else if ("date".equals(name)) {
                     session.setDate(studyDate);
                 } else if ("time".equals(name)) {
-                    final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-                    if (null != timezone) {
-                        timef.setTimeZone(timezone);
-                    }
-                    session.setTime(timef.format(studyDate));
+                    final DateTimeFormatter timef = DateTimeFormatter.ofPattern("HH:mm:ss")
+                            .withZone(null != timezone ? timezone.toZoneId() : ZoneId.systemDefault());
+                    session.setTime(timef.format(studyDate.toInstant()));
                 } else if ("tracer".equals(name)) {
-                    final SimpleDateFormat timef = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
-                    if (null != timezone) {
-                        timef.setTimeZone(timezone);
-                    }
+                    final DateTimeFormatter timef = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+                            .withZone(null != timezone ? timezone.toZoneId() : ZoneId.systemDefault());
                     if (doseStartTimes.containsKey(Variable.AcquisitionType.DYNAMIC_EMISSION)) {
-                        session.setTracer_starttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION)));
+                        session.setTracer_starttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.DYNAMIC_EMISSION).toInstant()));
                     }
                     if (doseStartTimes.containsKey(Variable.AcquisitionType.TRANSMISSION)) {
-                        session.setTracer_transmissionsStarttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION)));
+                        session.setTracer_transmissionsStarttime(timef.format(doseStartTimes.get(Variable.AcquisitionType.TRANSMISSION).toInstant()));
                     }
                 }
             }
@@ -292,11 +289,9 @@ public final class PETSessionBuilder extends SessionBuilder {
                         if ("ID".equals(name)) {
                             scan.setId(String.valueOf(scani));
                         } else if ("startTime".equals(name)) {
-                            final SimpleDateFormat timef = new SimpleDateFormat("HH:mm:ss");
-                            if (null != timezone) {
-                                timef.setTimeZone(timezone);
-                            }
-                            scan.setStarttime(timef.format(scanDates.get(scani - 1)));
+                            final DateTimeFormatter timef = DateTimeFormatter.ofPattern("HH:mm:ss")
+                                    .withZone(null != timezone ? timezone.toZoneId() : ZoneId.systemDefault());
+                            scan.setStarttime(timef.format(scanDates.get(scani - 1).toInstant()));
                         } else if ("frames".equals(name)) {
                             // frames is hierarchical and requires all sorts of special processing.
                             //             final ECATFile ecat = new ECATFile(files[filei], FrameAttributes.get().getNativeAttrs());

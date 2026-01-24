@@ -9,7 +9,9 @@
 package org.nrg.ecat.xnat;
 
 import java.lang.reflect.Array;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.Map;
 import java.util.Set;
@@ -107,7 +109,8 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
     }
 
     class Date extends DateBasedAttrDef {
-        private static final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
+        private static final DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+                .withZone(ZoneId.systemDefault());
 
         public Date(final String name, final Variable var) {
             super(name, var);
@@ -118,7 +121,7 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
          */
         @Override
         public Stream<ExtAttrValue> apply(final java.util.Date a) throws ExtAttrException {
-            return applyString(format.format(a));
+            return applyString(format.format(a.toInstant()));
         }
     }
 
