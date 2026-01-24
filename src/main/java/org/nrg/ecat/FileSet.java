@@ -10,8 +10,8 @@ package org.nrg.ecat;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -122,25 +122,14 @@ public final class FileSet implements Iterable<MatrixDataFile> {
 
 
     private boolean isECATFile(final File f) {
-        final byte[]    bytes = new byte[ECAT_MAGIC_SIZE];
-        FileInputStream fin;
-        try {
-            fin = new FileInputStream(f);
-        } catch (FileNotFoundException e) {
-            return false;
-        }
-        try {
+        final byte[] bytes = new byte[ECAT_MAGIC_SIZE];
+        try (FileInputStream fin = new FileInputStream(f)) {
             fin.read(bytes, ECAT_MAGIC_OFFSET, ECAT_MAGIC_SIZE);
+            final String magic = new String(bytes, StandardCharsets.US_ASCII);
+            return magic.startsWith(ECAT_MAGIC);
         } catch (IOException e) {
             return false;
-        } finally {
-            try {
-                fin.close();
-            } catch (IOException ignore) {
-            }
         }
-        final String magic = new String(bytes);     // TODO: specify coding
-        return magic.startsWith(ECAT_MAGIC);
     }
 
 
