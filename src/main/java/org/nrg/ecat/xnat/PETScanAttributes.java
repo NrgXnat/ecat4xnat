@@ -41,7 +41,7 @@ final class PETScanAttributes {
 				if (null == a) {
 				    return v;
 				} else if (!a.equals(v)) {
-				    throw new NoUniqueValueException(getName(), new String[]{a,v});
+				    throw new NoUniqueValueException(this, new String[]{a,v});
 				} else {
 				    return a;
 				}

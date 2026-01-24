@@ -59,17 +59,17 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
                 throws ExtAttrException {
             final Object va = m.get(v);
             if (null == va) {
-                throw new NoUniqueValueException(this.getName());
+                throw new NoUniqueValueException(this);
             }
             final Object o = Array.get(va, i);
             if (null == o) {
-                throw new NoUniqueValueException(this.getName());
+                throw new NoUniqueValueException(this);
             }
             final String s = o.toString();
             if (null == a) {
                 return s;
             } else if (!a.equals(s)) {
-                throw new NoUniqueValueException(this.getName(), new String[]{a, s});
+                throw new NoUniqueValueException(this, new String[]{a, s});
             } else {
                 return a;
             }
@@ -140,7 +140,7 @@ public abstract interface XnatAttrDef extends ExtAttrDef<Variable> {
             if (null == a) {
                 return v;
             } else if (!a.equals(v)) {
-                throw new NoUniqueValueException(getName(), new String[]{a.toString(), v.toString()});
+                throw new NoUniqueValueException(this, new String[]{a.toString(), v.toString()});
             } else {
                 return a;
             }

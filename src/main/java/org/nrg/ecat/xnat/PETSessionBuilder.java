@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.nrg.attr.AttrDefs;
@@ -95,7 +94,7 @@ public final class PETSessionBuilder extends SessionBuilder {
     private static void report(final Object context, final Object subject,
                                final ConversionFailureException e, final MicroLog log) throws IOException {
         final StringBuilder sb = startReport(context, subject);
-        sb.append(": ECAT attribute ").append(e.getAttr());
+        sb.append(": ECAT attribute ").append(e.getAttrDef());
         sb.append(" has bad value (").append(e.getValue()).append("); unable to derive attribute(s) ");
         sb.append(Arrays.toString(e.getExtAttrs()));
         log.log(sb.toString());
@@ -230,7 +229,7 @@ public final class PETSessionBuilder extends SessionBuilder {
             for (final Map.Entry<ExtAttrDef<Variable>, Throwable> me : failures.entrySet()) {
                 final Throwable cause = me.getValue();
                 if (cause instanceof NoUniqueValueException nuve) {
-                    if ("ID".equals(nuve.getAttribute())) {
+                    if ("ID".equals(nuve.getAttrDef().getName())) {
                         throw new NoUniqueSessionException(nuve.getValues());
                     }
                 } else {
@@ -321,7 +320,7 @@ public final class PETSessionBuilder extends SessionBuilder {
                                     } else {
                                         // Time variables need conversion from ms to s
                                         try {
-                                            final double t = Double.valueOf(frameVal.getText()) / 1000;
+                                            final double t = Double.parseDouble(frameVal.getText()) / 1000;
                                             if ("starttime".equals(aname)) {
                                                 frame.setStarttime(t);
                                             } else if ("length".equals(aname)) {
